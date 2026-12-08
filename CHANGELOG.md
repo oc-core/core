@@ -35,4 +35,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Continuous integration: format, Credo, compile with warnings as errors, tests, Sobelow,
   dependency audit, REUSE lint, DCO check.
 
+### Changed
+
+- Contributing: a contributor agreement is announced beside the DCO sign-off; outside code is
+  not merged until it is published. Governance names the project steward, the steward's other
+  role and how to ask for other licence terms.
+
 [Unreleased]: https://github.com/oc-core/core/commits/main

@@ -77,11 +77,12 @@ Progress and the public compatibility matrix are tracked in the issue tracker an
 
 ## Contributing
 
-Contributions are welcome under the Developer Certificate of Origin. Read
-[CONTRIBUTING.md](CONTRIBUTING.md) first; it covers sign-off, commit messages, the pull request
-process and the policy on AI assistance. Everyone participating is expected to follow the
-[Code of Conduct](CODE_OF_CONDUCT.md). Security issues go through [SECURITY.md](SECURITY.md),
-not the public tracker.
+Contributions are welcome under the Developer Certificate of Origin and a contributor
+agreement, which is being prepared; until it is published, outside code is reviewed but not
+merged. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; it covers sign-off, the agreement,
+commit messages, the pull request process and the policy on AI assistance. Everyone
+participating is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues
+go through [SECURITY.md](SECURITY.md), not the public tracker.
 
 ## Licence
 
@@ -90,5 +91,10 @@ Code is licensed under the GNU Affero General Public License v3.0 or later
 `docs/specs/` are Apache-2.0. The repository follows the
 [REUSE](https://reuse.software/) specification; see `REUSE.toml` and `LICENSES/`.
 
-Open Communities Core is maintained by its contributors. The first application built on it is
-Kidgarten, a platform for early-education communities.
+If the AGPL does not fit your use, for example an application that is compiled with OCC and is
+not published, other licence terms can be requested from the project steward: see
+[GOVERNANCE.md](GOVERNANCE.md).
+
+Open Communities Core is maintained by its contributors; its steward is named in
+[GOVERNANCE.md](GOVERNANCE.md). The first application built on it is Kidgarten, a platform for
+early-education communities.
