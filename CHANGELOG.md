@@ -21,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - ADR-001: technology stack.
 - ADR-0008: participant profiles and grants. ADR-0009: optional modules and community templates.
 - ADR-0006: payments as an optional module.
+- ADR-0012 (proposed): communities, membership and invitations, the first implementation slice.
 - Interoperability test plan, draft 0.1: scenario tests with identifiers and acceptance
   criteria, and a conformance group for each specification.
 - Research: ActivityPub and portability, state of the field (desk research, nothing run).
