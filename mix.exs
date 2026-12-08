@@ -84,7 +84,8 @@ defmodule OCC.Umbrella.MixProject do
         "format --check-formatted",
         "credo --strict",
         "sobelow --root apps/occ_core_web --exit",
-        "deps.audit"
+        "deps.audit",
+        "hex.audit"
       ]
     ]
   end
