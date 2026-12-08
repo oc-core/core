@@ -38,6 +38,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- ADR-0001 accepted. The ActivityPub library stays open for a later ADR; the federation
+  adapter is its own umbrella application and the core runs without it.
 - Contributing: a contributor agreement is announced beside the DCO sign-off; outside code is
   not merged until it is published. Governance names the project steward, the steward's other
   role and how to ask for other licence terms.
