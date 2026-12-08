@@ -14,6 +14,7 @@ immutable once accepted; a change is a new ADR that supersedes it.
 | [0006](0006-payments-module.md) | Payments as an optional module | Accepted |
 | [0008](0008-participant-profiles-and-grants.md) | Participant profiles and grants | Accepted |
 | [0009](0009-modules-and-templates.md) | Optional modules and community templates | Accepted |
+| [0012](0012-communities-membership-and-invitations.md) | Communities, membership and invitations | Proposed |
 
 Numbers are not consecutive: a number is reserved when a decision is opened, and its record is
 published here when it is ready for discussion in a pull request or once it is accepted. Numbers
