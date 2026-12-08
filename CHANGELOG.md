@@ -40,5 +40,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Contributing: a contributor agreement is announced beside the DCO sign-off; outside code is
   not merged until it is published. Governance names the project steward, the steward's other
   role and how to ask for other licence terms.
+- Security policy, code of conduct and maintainers list say how to reach a maintainer while
+  the project has no address of its own.
 
 [Unreleased]: https://github.com/oc-core/core/commits/main

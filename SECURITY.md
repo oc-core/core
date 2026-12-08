@@ -12,8 +12,12 @@ reports seriously and we prefer to hear about a problem from you before anyone e
 
 - Use GitHub's private vulnerability reporting on this repository
   ("Security" tab → "Report a vulnerability"), or
-- e-mail the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) with "SECURITY" in the
-  subject. A dedicated address and a PGP key will be published here before the first release.
+- e-mail the lead maintainer with "SECURITY" in the subject, at the address on the
+  maintainer's commits in this repository, or
+- if you cannot use either, ask for a private channel through the GitHub profile linked in
+  [MAINTAINERS.md](MAINTAINERS.md). Send no details of the problem that way.
+
+A dedicated address and a PGP key will be published here before the first release.
 
 Please do not open a public issue for a security problem.
 
