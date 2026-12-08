@@ -30,9 +30,9 @@ Where they and the generic guidelines further down disagree, these win.
   encrypted, are compared in constant time, and never appear in logs, errors, URLs, `inspect`
   output or job arguments.
 - **No personal data** in logs, error messages or URLs; tests use synthetic data only.
-- **Licensing.** Every new source file starts with
+- **Licensing.** Every new source file starts with <!-- REUSE-IgnoreStart -->
   `# SPDX-FileCopyrightText: 2026 Open Communities Core contributors` and
-  `# SPDX-License-Identifier: AGPL-3.0-or-later`; the repository passes `reuse lint`. A new
+  `# SPDX-License-Identifier: AGPL-3.0-or-later`<!-- REUSE-IgnoreEnd -->; the repository passes `reuse lint`. A new
   dependency is recorded in `docs/third-party.md` with a licence compatible with
   AGPL-3.0-or-later before it is added.
 - **Tests name what they prove.** A test for a case of `docs/test-plan.md` carries its identifier:
