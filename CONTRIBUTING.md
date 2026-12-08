@@ -30,11 +30,29 @@ have the right to submit it under the project licence, as stated in the
 your copyright; you keep it. Use your real name and a reachable e-mail address. Never sign off on
 behalf of someone else. A DCO check runs on every pull request.
 
-There is no Contributor License Agreement.
+## Contributor agreement
+
+In addition to the sign-off, contributors of code will be asked to accept a contributor
+agreement. It is being prepared and will be published in this repository.
+
+What it will do, in plain terms:
+
+- You keep the copyright in your contribution. The agreement is a licence, not an assignment.
+- You allow the project steward to license your contribution under other terms as well as the
+  AGPL, including in software that is not open source.
+- The steward commits that your contribution stays published in this project under an
+  open-source licence.
+
+The steward is named in [GOVERNANCE.md](GOVERNANCE.md), with the other role the steward holds.
+
+Until the agreement is published, pull requests with code from outside contributors are
+reviewed and discussed but not merged. Issues, reviews, documentation feedback and ADR
+discussion are welcome as before.
 
 ## Licences
 
-- Code: AGPL-3.0-or-later. By contributing you agree your code is released under it.
+- Code: AGPL-3.0-or-later. By contributing you agree your code is released under it. The
+  contributor agreement above adds a separate licence to the project steward.
 - Documentation and specification text: CC-BY-4.0.
 - Every file carries SPDX headers; `reuse lint` runs in CI. New dependencies are checked for
   licence compatibility and recorded in [`docs/third-party.md`](docs/third-party.md).
@@ -62,7 +80,9 @@ type(scope): subject
    assistance declaration.
 4. A maintainer reviews. Address comments with new commits; the history is rebased on merge.
 5. `main` is protected: a pull request with passing CI and DCO checks is required, and a
-   maintainer reviews every change before merging. Merges are rebases, so history stays linear.
+   maintainer reviews every change before merging. Code from outside contributors is merged
+   only once the contributor agreement is published and accepted. Merges are rebases, so
+   history stays linear.
 
 ## Development setup
 

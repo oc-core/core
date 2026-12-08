@@ -35,6 +35,26 @@ adding and removing maintainers. Legal ownership of the name and trademarks, and
 that receives funding, are separate questions from technical governance and are documented when
 they change.
 
+## Project steward
+
+The lead maintainer, Adrian Boros, is the project steward. The steward holds the project's
+name and the rights that contributors grant under the contributor agreement described in
+[CONTRIBUTING.md](CONTRIBUTING.md), and may license the code under other terms as well as the
+AGPL.
+
+The steward also runs the company that builds the first application on OCC. That application
+is not open source and uses OCC under a separate licence from the steward. This is stated here
+so that contributors know it before they accept the agreement.
+
+**Other licence terms.** Anyone may use OCC under the AGPL without asking. If the AGPL does not
+fit your use, write to the steward and say what you are building and how OCC is part of it.
+There are two ways to reach the steward: by e-mail, with "LICENCE" in the subject, at the
+address on the steward's commits in this repository, or through the GitHub profile linked in
+[MAINTAINERS.md](MAINTAINERS.md). A request is answered; it is not a right to a licence.
+
+If a foundation is created for the project, the steward's role and rights are meant to move
+to it, and this document is revised then.
+
 ## Funding
 
 OCC may receive grants. Grant deliverables are planned and tracked in the open (issue milestones
