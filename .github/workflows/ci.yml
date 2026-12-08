@@ -58,6 +58,7 @@ jobs:
       - run: mix credo --strict
       - run: mix sobelow --root apps/occ_core_web --exit
       - run: mix deps.audit
+      - run: mix hex.audit
       - run: mix test
 
   reuse:
