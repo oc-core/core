@@ -81,7 +81,7 @@ checked in the first slice, and what does the slice leave out?
 | M2 | Invitations | Issued with `membership.invite`. An invitation names the roles to grant on acceptance; naming any role also needs `role.grant`. Single use unless the issuer sets a number of uses; an expiry is required, 7 days by default and at most 30 |
 | M3 | Tokens | 32 random bytes, stored as a hash, delivered by the caller (OCC sends no e-mail). Before acceptance an invitation shows nothing about the community |
 | M4 | Acceptance | Re-checks at that moment that the issuer still holds the rights the invitation needs and that the 50-member rule allows it (GP §9.2). An unknown, expired, revoked, used or void invitation gets one identical answer |
-| M5 | Roles | `role.grant` and `role.revoke`, refused when a role would fall below `min_holders` or rise above `max_holders`, and recorded as `role.granted` and `role.revoked` |
+| M5 | Roles | `role.grant` and `role.revoke`, refused when a role would fall below `min_holders` or rise above `max_holders`, and recorded as `role.granted` and `role.revoked`. A holding is stored so that it can later be limited to parts of a community (spaces, a later decision) without a migration of existing holdings; in this slice every holding covers the whole community |
 | M6 | Leaving and removal | A member may leave at any time, except the sole holder of a controlling role with `min_holders` 1, who must transfer control first (see "More information"). `membership.remove` ends another membership. Either way the member's roles are revoked in the log, the membership is ended, and the row that maps the reference to the account is deleted; the reference stays |
 | M7 | Approval rules | An action whose rule has approval type `count` or `all` is refused with `proposal_required` until proposals are implemented. Rules of type `none` apply in full |
 
@@ -133,7 +133,7 @@ Not in this slice: proposals and approval rules (GP §6), delegation (GP §5.3),
 control and transitional mode (GP §7.4, §8), recovery (GP §9), requests to join
 (`membership.admit`), privacy changes, federation, export and import, participant profiles
 ([ADR 0008](0008-participant-profiles-and-grants.md)), modules and templates
-([ADR 0009](0009-modules-and-templates.md)), and key rotation and hosting assignments.
+([ADR 0009](0009-modules-and-templates.md)), spaces and role holdings limited to them, and key rotation and hosting assignments.
 
 Tests that will accompany the implementation, from the [test plan](../test-plan.md):
 
