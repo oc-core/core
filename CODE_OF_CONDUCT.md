@@ -65,7 +65,10 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement: the
-maintainers listed in MAINTAINERS.md, by e-mail with "CONDUCT" in the subject.
+maintainers listed in MAINTAINERS.md. There are two ways to reach them: by
+e-mail, with "CONDUCT" in the subject, at the address on the maintainer's
+commits in this repository, or through the GitHub profile linked in
+MAINTAINERS.md.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
