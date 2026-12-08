@@ -1,11 +1,57 @@
 This is a web application written using the Phoenix web framework.
 
+## Open Communities Core rules
+
+These rules come from the specifications in `docs/specs/` and the decisions in `docs/adr/`.
+Where they and the generic guidelines further down disagree, these win.
+
+- **Boundaries (ADR 0001).** Domain contexts live in `apps/occ_core`; a context calls another
+  context's public functions and never its schemas. The product interface is the JSON API;
+  LiveView is used only for admin tooling, so the LiveView rules below apply only there. A
+  protocol adapter (for example ActivityPub) is its own umbrella application, and `occ_core`
+  never depends on it.
+- **Explicit acting party.** Every domain function takes the account (or the account acting for
+  an organisation) that acts, and checks the right inside the domain function, not in a plug or
+  controller (MADR 0012, proposed).
+- **Rights come only from the community's governance policy** (governance policy §5.1). The node
+  operator has no right in a community; mix tasks manage accounts and tokens, never communities.
+- **One scope per community.** Data that belongs to a community is read and written only through
+  the module that scopes queries by community identifier. Never call `Repo` on those schemas
+  anywhere else (test plan N01).
+- **Not found is not found.** A community that does not exist, a private one and one the caller
+  is not a member of get the same status and the same body; so do all the ways an invitation or a
+  token can be unusable (privacy modes §5.1).
+- **Private stays private.** No federation code path can see a private community: no actor, no
+  discovery entry, no outbound request (privacy modes §5.1, §5.2).
+- **The governance log is append-only** (governance policy §10). The database refuses updates
+  and deletes; an entry is written in the same transaction as the change it records; members are
+  named only by reference.
+- **Secrets.** Tokens and keys come from `:crypto.strong_rand_bytes/1`, are stored hashed or
+  encrypted, are compared in constant time, and never appear in logs, errors, URLs, `inspect`
+  output or job arguments.
+- **No personal data** in logs, error messages or URLs; tests use synthetic data only.
+- **Licensing.** Every new source file starts with
+  `# SPDX-FileCopyrightText: 2026 Open Communities Core contributors` and
+  `# SPDX-License-Identifier: AGPL-3.0-or-later`; the repository passes `reuse lint`. A new
+  dependency is recorded in `docs/third-party.md` with a licence compatible with
+  AGPL-3.0-or-later before it is added.
+- **Tests name what they prove.** A test for a case of `docs/test-plan.md` carries its identifier:
+  `@tag test_plan: "N01"`.
+- **Checks.** `mix precommit` formats and unlocks unused dependencies, so it changes files. To
+  check without changing anything, run what CI runs: `mix deps.unlock --check-unused`,
+  `mix format --check-formatted`, `mix compile --warnings-as-errors`, `mix credo --strict`,
+  `mix sobelow --root apps/occ_core_web --exit`, `mix deps.audit`, `mix test`.
+- **Commits** are signed off (`git commit -s`) and follow `CONTRIBUTING.md`, including its policy
+  on AI assistance.
+
 ## Project guidelines
 
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
 ### Phoenix v1.8 guidelines
+
+The LiveView, layout and form-component rules in this section apply only to admin tooling.
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
 - The `MyAppWeb.Layouts` module is aliased in the `my_app_web.ex` file, so you can use it without needing to alias it again
