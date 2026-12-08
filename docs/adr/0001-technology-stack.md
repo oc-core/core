@@ -5,8 +5,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # 0001 — Technology stack and architectural boundaries
 
-- Status: Proposed
-- Date: 2026-10-18
+- Status: Accepted
+- Date: 2026-12-08 (proposed 2026-10-18)
 - Deciders: Adrian Boros
 
 ## Context and problem statement
@@ -38,18 +38,20 @@ core model?
 
 ## Decision outcome
 
-**Option 1, accepted provisionally**, with the following table:
+**Option 1, accepted** on 2026-12-08, when building on it started, with the following table.
+The choice of ActivityPub library stays open and is made in a later ADR.
 
 | Component | Decision | Status |
 |---|---|---|
-| Language and runtime | Elixir on Erlang/OTP | accepted provisionally |
-| Web framework | Phoenix, JSON API; no LiveView for product interfaces (admin tooling may use it) | accepted provisionally |
-| Database | PostgreSQL with Ecto | accepted provisionally |
-| Background processing | Oban | accepted provisionally |
-| Real-time | Phoenix Channels | accepted provisionally |
+| Language and runtime | Elixir on Erlang/OTP | accepted |
+| Web framework | Phoenix, JSON API; no LiveView for product interfaces (admin tooling may use it) | accepted |
+| Database | PostgreSQL with Ecto | accepted |
+| Background processing | Oban | accepted |
+| Real-time | Phoenix Channels | accepted |
 | Architecture | modular umbrella with hexagonal boundaries; contexts inside `occ_core`; a context becomes its own application only when it needs independent dependencies or operations | accepted |
 | Federation | adapter-based; the domain model does not depend on ActivityPub | accepted |
-| ActivityPub implementation | Bonfire `activity_pub` library | under evaluation (see `docs/research/bonfire-evaluation.md`) |
+| Federation adapter packaging | a protocol adapter is its own application of the umbrella and the only one that may depend on an ActivityPub library; `occ_core` and every module compile, pass their tests and run without it | accepted |
+| ActivityPub implementation | Bonfire `activity_pub` library, inside the adapter application only | open; decided in a later ADR after the evaluation (see `docs/research/bonfire-evaluation.md`) |
 | Bonfire as base platform | — | not selected; kept as an alternative in the evaluation |
 | API | versioned HTTP JSON API with OpenAPI description | accepted |
 | Clients | web in React and TypeScript; mobile in React Native | preferred direction, outside this repository |
@@ -67,6 +69,8 @@ instance, the second is built on top.
 - Good: the BEAM gives concurrency, isolation and fault tolerance without microservices;
   Phoenix Channels cover real-time; Oban covers queues on the same database.
 - Good: the adapter boundary makes "private communities never federate" a structural property.
+- Good: work on the core does not wait for the ActivityPub evaluation; a node can run with
+  federation left out entirely.
 - Bad: a smaller contributor pool than TypeScript; mitigated with clear API contracts, SDKs in
   other languages, and specifications that do not depend on Elixir.
 - Bad: if the Bonfire library cannot sit behind the adapter boundary, federation has to be
