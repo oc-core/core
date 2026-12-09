@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # 0004 — Community and node identifiers
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Deciders: Adrian Boros
 

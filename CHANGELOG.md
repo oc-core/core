@@ -23,7 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - ADR-0006: payments as an optional module.
 - ADR-0012: communities, membership and invitations, the first implementation slice
   (accepted; nothing implemented yet).
-- ADR-0004 (proposed): community and node identifiers. `occ:c:` and `occ:n:` identifiers are
+- ADR-0004 (accepted): community and node identifiers. `occ:c:` and `occ:n:` identifiers are
   the base32 SHA-256 of a canonical inception record that commits to the signing keys, a
   threshold, the digests of the next keys and, for a community, the policy adopted at creation.
 - `OCC.Canonical`: canonical JSON, the subset of RFC 8785 that OCC uses (integers only), with
