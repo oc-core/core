@@ -91,6 +91,14 @@ defmodule OCC.CanonicalTest do
 
       assert {:error, %Error{reason: :invalid_utf8}} = Canonical.encode(%{<<0xC3>> => 1})
     end
+
+    test "an invalid member name is not put in the error or its message" do
+      key = <<"someone@example.org", 0xFF>>
+      assert {:error, error} = Canonical.encode(%{"outer" => %{key => 1}})
+      assert error.path == ["outer"]
+      refute Exception.message(error) =~ "someone"
+      refute Exception.message(error) =~ inspect(key)
+    end
   end
 
   describe "numbers" do
@@ -121,6 +129,13 @@ defmodule OCC.CanonicalTest do
         assert {:error, %Error{reason: reason}} = Canonical.encode(value)
         assert reason in [:unsupported_value, :invalid_key]
       end
+    end
+
+    test "an improper list is refused with an error, not an exception" do
+      assert {:error, %Error{reason: :unsupported_value, path: ["a"]}} =
+               Canonical.encode(%{"a" => [1 | 2]})
+
+      assert {:error, %Error{reason: :unsupported_value}} = Canonical.encode([1, 2 | :tail])
     end
 
     test "the error message names the reason and the path, not the value" do
@@ -173,11 +188,27 @@ defmodule OCC.CanonicalTest do
     property "determinism: the same value always gives the same bytes" do
       check all(value <- json_value()) do
         assert Canonical.encode!(value) == Canonical.encode!(value)
-        assert Canonical.encode!(value) == value |> rebuild() |> Canonical.encode!()
       end
     end
 
-    property "member order and whitespace of the input do not matter" do
+    property "members in any other order are refused by decode/1, and sorted by encode/1" do
+      check all(keys <- uniq_list_of(key(), min_length: 2, max_length: 8), seed <- integer()) do
+        :rand.seed(:exsss, seed)
+        canonical = keys |> Map.new(&{&1, 0}) |> Canonical.encode!()
+
+        shuffled =
+          "{" <>
+            Enum.map_join(Enum.shuffle(keys), ",", &(Canonical.encode!(&1) <> ":0")) <> "}"
+
+        if shuffled == canonical do
+          assert Canonical.decode(shuffled) == {:ok, Map.new(keys, &{&1, 0})}
+        else
+          assert {:error, %Error{reason: :not_canonical}} = Canonical.decode(shuffled)
+        end
+      end
+    end
+
+    property "any spelling of the same data gives the same canonical form" do
       check all(value <- json_value(), seed <- integer()) do
         :rand.seed(:exsss, seed)
         spelled = spell(value)
@@ -279,13 +310,6 @@ defmodule OCC.CanonicalTest do
         [cp]
     end)
   end
-
-  # The same value, with every map built again from its members in reverse order.
-  defp rebuild(value) when is_map(value),
-    do: value |> Enum.reverse() |> Map.new(fn {k, v} -> {k, rebuild(v)} end)
-
-  defp rebuild(value) when is_list(value), do: Enum.map(value, &rebuild/1)
-  defp rebuild(value), do: value
 
   # Reads the member names of a flat object in the order they appear in the text.
   defp ordered_keys(json) do

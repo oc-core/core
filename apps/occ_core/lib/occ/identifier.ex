@@ -25,7 +25,12 @@ defmodule OCC.Identifier do
   @community "occ:c:"
   @node "occ:n:"
 
-  @doc "Derives the identifier of an inception record."
+  @doc """
+  Derives the identifier of an inception record.
+
+  Raises `ArgumentError` if the struct is not a valid record; see
+  `OCC.Identifier.Inception.validate/1`.
+  """
   @spec derive(Inception.t()) :: t()
   def derive(%Inception{kind: kind} = record) do
     from_digest(kind, :crypto.hash(:sha256, Inception.encode(record)))
@@ -36,11 +41,14 @@ defmodule OCC.Identifier do
 
   Returns `{:error, :invalid_id}` if `id` is not an identifier, `{:error, :kind_mismatch}` if a
   community identifier is checked against a node record or the other way round, and
-  `{:error, :mismatch}` if the record is not the one the identifier was derived from.
+  `{:error, :mismatch}` if the record is not the one the identifier was derived from. A struct
+  that is not a valid record is refused with `{:error, {:invalid, field}}`.
   """
-  @spec verify(term(), Inception.t()) :: :ok | {:error, :invalid_id | :kind_mismatch | :mismatch}
+  @spec verify(term(), Inception.t()) ::
+          :ok | {:error, :invalid_id | :kind_mismatch | :mismatch | {:invalid, String.t()}}
   def verify(id, %Inception{kind: record_kind} = record) do
-    with {:ok, {kind, _digest}} <- parse(id),
+    with :ok <- Inception.validate(record),
+         {:ok, {kind, _digest}} <- parse(id),
          :ok <- if(kind == record_kind, do: :ok, else: {:error, :kind_mismatch}) do
       if derive(record) == id, do: :ok, else: {:error, :mismatch}
     end
