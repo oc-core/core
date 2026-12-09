@@ -47,4 +47,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Security policy, code of conduct and maintainers list say how to reach a maintainer while
   the project has no address of its own.
 
+### Fixed
+
+- The container starts: `rel/overlays` provides `bin/server` (starts the HTTP server) and
+  `bin/migrate`, the release reads `PHX_HOST`, and the Docker base images exist.
+- Jobs left running by a crashed node are rescued (`Oban.Plugins.Lifeline`); the Oban migration
+  is pinned to version 14.
+- Request parameters holding tokens, keys and secrets are filtered from logs.
+- CI runs Sobelow on both umbrella applications.
+- Module documentation of Governance and Communities matches the governance policy
+  specification 0.1.
+
 [Unreleased]: https://github.com/oc-core/core/commits/main
