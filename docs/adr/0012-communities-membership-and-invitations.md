@@ -5,8 +5,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # 0012 — Communities, membership and invitations
 
-- Status: Proposed
-- Date: 2026-12-08
+- Status: Accepted
+- Date: 2026-12-09 (proposed 2026-12-08)
 - Deciders: Adrian Boros
 
 Nothing in this record is implemented yet. It describes the first implementation slice of the
