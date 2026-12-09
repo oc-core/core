@@ -5,7 +5,7 @@ defmodule OCC.Communities do
   @moduledoc """
   Communities: lifecycle of a community as its own entity.
 
-  Create, configure, suspend and archive communities. Records who created the community, which
+  Create, update and close communities. Records who created the community, which
   instance hosts it, which party is its data controller and which privacy mode it is in
   (private, discoverable or federated; private is the default). A community exists permanently
   without any organisation.
