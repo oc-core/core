@@ -9,6 +9,9 @@ defmodule OCC.Identifier.Key do
   digest of a public key, which an inception record commits to for the next keys, is the
   SHA-256 of that written form, so that the digest also fixes the algorithm.
 
+  Any 32 bytes are accepted as a public key: whether they encode a point of the curve is checked
+  when a signature is verified, which no code does yet (MADR 0004).
+
   `generate/0` returns a key pair whose private half is hidden from `inspect/1`. Nothing signs
   with these keys yet.
   """

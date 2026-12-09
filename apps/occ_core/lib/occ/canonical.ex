@@ -26,7 +26,8 @@ defmodule OCC.Canonical do
 
   Anything else (atom keys, atoms other than the three literals, tuples, structs, invalid
   UTF-8) is refused with an `OCC.Canonical.Error` that names the reason and the path to the
-  offending value. Errors never contain the value itself.
+  offending value. Errors never contain the value itself, nor a member name that is not valid
+  UTF-8; the path does contain the names of the members on the way to the value.
   """
 
   alias OCC.Canonical.Error
@@ -71,9 +72,10 @@ defmodule OCC.Canonical do
   @doc """
   Parses `json` and returns the value only if `json` is already in canonical form.
 
-  Use it to accept a record that will be digested: any other spelling of the same data
-  (whitespace, member order, escapes, duplicate keys, `-0`, `1.0`) is refused with reason
-  `:not_canonical`, and data outside the subset with the reason `encode/1` gives.
+  Use it to accept a record whose digest is its identity (an inception record): any other
+  spelling of the same data (whitespace, member order, escapes, duplicate keys, `-0`) is
+  refused with reason `:not_canonical`. Data outside the subset is refused with the reason
+  `encode/1` gives: `1.0` and `1e2`, for example, with `:non_integer_number`.
   """
   @spec decode(binary()) :: {:ok, value()} | {:error, Error.t()}
   def decode(json) when is_binary(json) do
@@ -119,15 +121,7 @@ defmodule OCC.Canonical do
   defp do_encode(float, path) when is_float(float), do: fail(:non_integer_number, path)
   defp do_encode(string, path) when is_binary(string), do: encode_string(string, path)
 
-  defp do_encode(list, path) when is_list(list) do
-    items =
-      list
-      |> Enum.with_index()
-      |> Enum.map(fn {item, index} -> do_encode(item, [index | path]) end)
-      |> Enum.intersperse(",")
-
-    ["[", items, "]"]
-  end
+  defp do_encode(list, path) when is_list(list), do: ["[", encode_items(list, 0, path), "]"]
 
   defp do_encode(%_{}, path), do: fail(:unsupported_value, path)
 
@@ -146,12 +140,22 @@ defmodule OCC.Canonical do
 
   defp do_encode(_other, path), do: fail(:unsupported_value, path)
 
+  # Walks the list by hand so that an improper list is refused rather than raising.
+  defp encode_items([], _index, _path), do: []
+  defp encode_items([item], index, path), do: [do_encode(item, [index | path])]
+
+  defp encode_items([item | [_ | _] = rest], index, path),
+    do: [do_encode(item, [index | path]), "," | encode_items(rest, index + 1, path)]
+
+  defp encode_items(_improper, _index, path), do: fail(:unsupported_value, path)
+
   # RFC 8785 §3.2.3: compare keys as arrays of UTF-16 code units. Big-endian UTF-16 bytes
   # compare in the same order as their code units.
   defp sort_key(key, path) when is_binary(key) do
     case :unicode.characters_to_binary(key, :utf8, {:utf16, :big}) do
       utf16 when is_binary(utf16) -> utf16
-      _invalid -> fail(:invalid_utf8, [key | path])
+      # The key itself is not put in the path: it is part of the input.
+      _invalid -> fail(:invalid_utf8, path)
     end
   end
 

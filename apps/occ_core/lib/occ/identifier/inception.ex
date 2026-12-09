@@ -30,7 +30,8 @@ defmodule OCC.Identifier.Inception do
   | `governance_policy_digest` | community only: the digest of the policy adopted at creation (governance policy §3.1) |
   | `nonce` | 32 random bytes, so that two records with the same keys, policy and time differ |
 
-  Hexadecimal is lowercase. No other field is allowed. A later format of the record gets a new
+  Hexadecimal is lowercase. The order of the two lists is significant and kept. No other field
+  is allowed. A later format of the record gets a new
   `type`.
 
   In the struct, keys, digests and the nonce are raw binaries and `created_at` is a
@@ -114,9 +115,21 @@ defmodule OCC.Identifier.Inception do
   defp truncate(%DateTime{} = datetime), do: DateTime.truncate(datetime, :second)
   defp truncate(other), do: other
 
-  @doc "The JSON form of a record, as a map with string keys."
+  @doc """
+  The JSON form of a record, as a map with string keys.
+
+  Raises `ArgumentError`, naming the field only, if the struct is not a valid record (it was
+  built or changed by hand rather than by `community/1`, `node/1` or `decode/1`).
+  """
   @spec to_map(t()) :: %{String.t() => term()}
   def to_map(%__MODULE__{} = record) do
+    case validate(record) do
+      :ok -> unchecked_map(record)
+      {:error, {:invalid, field}} -> raise ArgumentError, "invalid inception record: #{field}"
+    end
+  end
+
+  defp unchecked_map(record) do
     map = %{
       "type" => Map.fetch!(@types, record.kind),
       "created_at" => DateTime.to_iso8601(record.created_at),
@@ -132,7 +145,10 @@ defmodule OCC.Identifier.Inception do
     end
   end
 
-  @doc "The canonical JSON of a record (`OCC.Canonical`): the bytes its identifier digests."
+  @doc """
+  The canonical JSON of a record (`OCC.Canonical`): the bytes its identifier digests. Raises
+  like `to_map/1` for an invalid struct.
+  """
   @spec encode(t()) :: binary()
   def encode(%__MODULE__{} = record), do: record |> to_map() |> Canonical.encode!()
 
@@ -217,6 +233,7 @@ defmodule OCC.Identifier.Inception do
 
   # Checked in this order; the first failing check names the field at fault.
   @checks [
+    {"type", :kind},
     {"created_at", :created_at},
     {"signing_keys", :signing_keys},
     {"threshold", :threshold},
@@ -226,12 +243,20 @@ defmodule OCC.Identifier.Inception do
     {"nonce", :nonce}
   ]
 
-  defp validate(%__MODULE__{} = record) do
+  @doc """
+  Checks every rule of the record format on a struct. `community/1`, `node/1` and `decode/1`
+  return only structs that pass; use this on a struct that was built or changed by hand.
+  """
+  @spec validate(term()) :: :ok | {:error, {:invalid, String.t()}}
+  def validate(%__MODULE__{} = record) do
     Enum.find_value(@checks, :ok, fn {field, check} ->
       if valid?(check, record), do: nil, else: {:error, {:invalid, field}}
     end)
   end
 
+  def validate(_other), do: {:error, {:invalid, "type"}}
+
+  defp valid?(:kind, record), do: is_map_key(@types, record.kind)
   defp valid?(:created_at, record), do: utc_second?(record.created_at)
   defp valid?(:signing_keys, record), do: distinct_digests?(record.signing_keys)
 
@@ -250,8 +275,18 @@ defmodule OCC.Identifier.Inception do
 
   defp valid?(:nonce, record), do: match?(<<_::binary-size(32)>>, record.nonce)
 
-  defp utc_second?(%DateTime{time_zone: "Etc/UTC", microsecond: {0, 0}, year: year}),
-    do: year in 0..9999
+  # Exactly the DateTime that DateTime.from_iso8601/1 returns for "YYYY-MM-DDTHH:MM:SSZ", so
+  # that to_map/1 writes the one accepted spelling.
+  defp utc_second?(%DateTime{
+         calendar: Calendar.ISO,
+         time_zone: "Etc/UTC",
+         zone_abbr: "UTC",
+         utc_offset: 0,
+         std_offset: 0,
+         microsecond: {0, 0},
+         year: year
+       }),
+       do: year in 0..9999
 
   defp utc_second?(_other), do: false
 

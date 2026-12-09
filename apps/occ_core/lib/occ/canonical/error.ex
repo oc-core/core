@@ -15,8 +15,11 @@ defmodule OCC.Canonical.Error do
   - `:invalid_json`: the text is not JSON;
   - `:not_canonical`: the text is JSON in the subset, but not in canonical form.
 
-  `path` lists the keys and list indices from the root to the offending value. The value itself
-  is never included, so the error can be logged.
+  `path` lists the member names and list indices from the root to the offending value (for an
+  invalid member name, to the object holding it). The value itself, and a member name that is
+  not valid UTF-8, are never included. Member names on the way are: in OCC documents they are
+  field names defined by the specifications, but a caller that digests a map keyed by personal
+  data should not log the path.
   """
 
   @type reason ::

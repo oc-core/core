@@ -71,6 +71,14 @@ defmodule OCC.IdentifierTest do
       assert Identifier.verify(@example_node_id, record) == :ok
     end
 
+    test "the policy digest used is the one of the published individual-mode example" do
+      path =
+        Path.expand("../../../../docs/specs/examples/governance-policy-individual.json", __DIR__)
+
+      assert {:ok, @policy_digest} =
+               path |> File.read!() |> Jason.decode!() |> OCC.Canonical.digest()
+    end
+
     test "the next key digest is the SHA-256 of the written key" do
       assert Base.encode16(Key.digest(@public_2), case: :lower) ==
                "94da4aca27e9c73f9d9005a92aa3d787c19b4a389e47a5bce77ee388638d3174"
@@ -92,8 +100,7 @@ defmodule OCC.IdentifierTest do
       end
     end
 
-    @tag test_plan: "N02"
-    test "identifier part of N02: the record names no node or address, so a move cannot change the identifier" do
+    test "the record names no node or address, so a change of host cannot change the identifier" do
       {:ok, record} = Inception.community(example_opts())
       fields = record |> Inception.to_map() |> Map.keys()
       refute Enum.any?(fields, &(&1 =~ ~r/node|host|url|endpoint|address|domain/))
@@ -196,6 +203,35 @@ defmodule OCC.IdentifierTest do
     end
   end
 
+  describe "a struct changed by hand" do
+    setup do
+      {:ok, record} = Inception.community(example_opts())
+      %{record: record}
+    end
+
+    test "is refused by verify/2 and has no identifier", %{record: record} do
+      id = Identifier.derive(record)
+
+      for {bad, field} <- [
+            {%{record | next_key_digests: Enum.map(record.signing_keys, &Key.digest/1)},
+             "next_key_digests"},
+            {%{record | threshold: 0}, "threshold"},
+            {%{record | signing_keys: []}, "signing_keys"},
+            {%{record | governance_policy_digest: nil}, "governance_policy_digest"},
+            {%{record | kind: :node}, "governance_policy_digest"},
+            {%{record | kind: :space}, "type"},
+            {%{record | created_at: %{record.created_at | utc_offset: 3600}}, "created_at"}
+          ] do
+        assert Identifier.verify(id, bad) == {:error, {:invalid, field}}
+        assert Inception.validate(bad) == {:error, {:invalid, field}}
+
+        error = assert_raise ArgumentError, fn -> Identifier.derive(bad) end
+        assert error.message == "invalid inception record: #{field}"
+        assert_raise ArgumentError, fn -> Inception.encode(bad) end
+      end
+    end
+  end
+
   describe "building refuses invalid records" do
     test "keys, threshold, digests, policy and nonce" do
       {:ok, _} = Inception.community(example_opts())
@@ -216,7 +252,9 @@ defmodule OCC.IdentifierTest do
         {[governance_policy_digest: Base.encode16(@policy_digest)], "governance_policy_digest"},
         {[nonce: <<0::128>>], "nonce"},
         {[created_at: "2026-12-09T10:00:00Z"], "created_at"},
-        {[created_at: ~N[2026-12-09 10:00:00]], "created_at"}
+        {[created_at: ~N[2026-12-09 10:00:00]], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | utc_offset: 3600}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | std_offset: 3600}], "created_at"}
       ]
 
       for {change, field} <- cases do
