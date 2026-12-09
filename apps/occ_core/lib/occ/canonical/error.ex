@@ -18,9 +18,9 @@ defmodule OCC.Canonical.Error do
 
   `path` lists the member names and list indices from the root to the offending value (for an
   invalid member name, to the object holding it). The value itself, and a member name that is
-  not valid UTF-8, are never included. Member names on the way are: in OCC documents they are
-  field names defined by the specifications, but a caller that digests a map keyed by personal
-  data should not log the path.
+  not valid UTF-8, are never included. Member names on the way are, so a caller that digests a
+  map keyed by personal data should not log `path`. `Exception.message/1` gives only the reason
+  and the depth.
   """
 
   @type reason ::
@@ -38,16 +38,10 @@ defmodule OCC.Canonical.Error do
   defexception [:reason, path: []]
 
   @impl true
-  def message(%__MODULE__{reason: reason, path: path}) do
-    "no canonical JSON form: #{reason} at #{format_path(path)}"
-  end
+  # The message gives the depth, not the path: member names come from the input.
+  def message(%__MODULE__{reason: reason, path: []}),
+    do: "no canonical JSON form: #{reason} at the root"
 
-  defp format_path([]), do: "the root"
-
-  defp format_path(path) do
-    Enum.map_join(path, fn
-      index when is_integer(index) -> "[#{index}]"
-      key -> "[#{inspect(key)}]"
-    end)
-  end
+  def message(%__MODULE__{reason: reason, path: path}),
+    do: "no canonical JSON form: #{reason} at depth #{length(path)}"
 end

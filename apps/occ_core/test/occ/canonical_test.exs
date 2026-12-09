@@ -140,9 +140,16 @@ defmodule OCC.CanonicalTest do
 
     test "the error message names the reason and the path, not the value" do
       error = assert_raise Error, fn -> Canonical.encode!(%{"secret" => [0.25]}) end
-      assert Exception.message(error) =~ ~S(non_integer_number at ["secret"][0])
+      assert error.path == ["secret", 0]
+      assert Exception.message(error) == "no canonical JSON form: non_integer_number at depth 2"
+      refute Exception.message(error) =~ "secret"
       refute Exception.message(error) =~ "0.25"
     end
+  end
+
+  test "the Jason in use keeps duplicate members, so that parse/1 can refuse them" do
+    assert {:ok, %Jason.OrderedObject{values: [{"a", 1}, {"a", 2}]}} =
+             Jason.decode(~s({"a":1,"a":2}), objects: :ordered_objects)
   end
 
   describe "parse/1" do

@@ -223,7 +223,9 @@ defmodule OCC.IdentifierTest do
             {%{record | kind: :space}, "type"},
             {%{record | created_at: %{record.created_at | utc_offset: 3600}}, "created_at"},
             {%{record | created_at: %{record.created_at | month: 2, day: 31}}, "created_at"},
-            {%{record | created_at: %{record.created_at | hour: 25}}, "created_at"}
+            {%{record | created_at: %{record.created_at | hour: 25}}, "created_at"},
+            {%{record | signing_keys: [@public_1 | @public_2]}, "signing_keys"},
+            {%{record | next_key_digests: [Key.digest(@public_2) | :x]}, "next_key_digests"}
           ] do
         assert Identifier.verify(id, bad) == {:error, {:invalid, field}}
         assert Inception.validate(bad) == {:error, {:invalid, field}}
@@ -245,6 +247,7 @@ defmodule OCC.IdentifierTest do
         {[signing_keys: [@public_1, @public_1]], "signing_keys"},
         {[signing_keys: ["ed25519:" <> Base.encode16(@public_1, case: :lower)]], "signing_keys"},
         {[signing_keys: [<<1, 2, 3>>]], "signing_keys"},
+        {[signing_keys: [@public_1 | @public_2]], "signing_keys"},
         {[threshold: 0], "threshold"},
         {[threshold: 2], "threshold"},
         {[threshold: 1.0], "threshold"},

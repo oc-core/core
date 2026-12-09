@@ -303,10 +303,16 @@ defmodule OCC.Identifier.Inception do
   defp utc_second?(_other), do: false
 
   # A non-empty list of distinct 32-byte binaries.
-  defp distinct_digests?([_ | _] = list),
-    do: Enum.all?(list, &match?(<<_::binary-size(32)>>, &1)) and Enum.uniq(list) == list
+  defp distinct_digests?([_ | _] = list) do
+    proper_list?(list) and Enum.all?(list, &match?(<<_::binary-size(32)>>, &1)) and
+      Enum.uniq(list) == list
+  end
 
   defp distinct_digests?(_other), do: false
+
+  defp proper_list?([]), do: true
+  defp proper_list?([_ | rest]), do: proper_list?(rest)
+  defp proper_list?(_improper), do: false
 
   defp policy_ok?(:community, digest), do: match?(<<_::binary-size(32)>>, digest)
   defp policy_ok?(:node, digest), do: is_nil(digest)
