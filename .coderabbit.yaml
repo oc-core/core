@@ -94,11 +94,11 @@ reviews:
       instructions: |
         Review for conformance with the accepted decisions in docs/adr/ and the specifications in
         docs/specs/, and cite the ADR or the specification section for each finding. Accepted:
-        0001 technology stack and boundaries, 0006 payments module, 0008 participant profiles
-        and grants, 0009 modules and templates, 0012 communities, membership and invitations.
-        ADR 0004 (canonical JSON and community identifiers) counts once its status line says
-        Accepted; until then, treat it as a proposal. Ignore ADRs whose status is Proposed or
-        Draft. When the code and a specification disagree, say which one you think is wrong.
+        0001 technology stack and boundaries, 0004 community and node identifiers (canonical
+        JSON), 0006 payments module, 0008 participant profiles and grants, 0009 modules and
+        templates, 0012 communities, membership and invitations. Treat ADRs whose status is
+        Proposed or Draft as proposals, not as rules. When the code and a specification
+        disagree, say which one you think is wrong.
 
         Security comes first:
         - Cross-community isolation: data that belongs to a community is read and written only
