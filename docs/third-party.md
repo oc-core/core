@@ -25,6 +25,7 @@ before it is added. Development-only tools are listed for completeness.
 | sobelow (dev) | Apache-2.0 | security analysis | yes |
 | mix_audit (dev) | MIT | dependency audit | yes |
 | excoveralls (test) | MIT | coverage | yes |
+| stream_data (test) | Apache-2.0 | property-based tests | yes |
 | ex_doc (dev) | Apache-2.0 | documentation | yes |
 
 Candidates under evaluation:

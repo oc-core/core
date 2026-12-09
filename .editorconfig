@@ -15,3 +15,8 @@ trim_trailing_whitespace = false
 
 [Makefile]
 indent_style = tab
+
+# Vendored test vectors are compared byte for byte; never reformat them.
+[apps/occ_core/test/fixtures/rfc8785/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
