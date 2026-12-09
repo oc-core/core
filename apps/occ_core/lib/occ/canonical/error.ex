@@ -13,6 +13,7 @@ defmodule OCC.Canonical.Error do
   - `:invalid_key`: a map key that is not a string;
   - `:unsupported_value`: anything else that is not JSON (atoms, tuples, structs);
   - `:invalid_json`: the text is not JSON;
+  - `:duplicate_member`: an object in the text has the same member name twice;
   - `:not_canonical`: the text is JSON in the subset, but not in canonical form.
 
   `path` lists the member names and list indices from the root to the offending value (for an
@@ -29,6 +30,7 @@ defmodule OCC.Canonical.Error do
           | :invalid_key
           | :unsupported_value
           | :invalid_json
+          | :duplicate_member
           | :not_canonical
 
   @type t :: %__MODULE__{reason: reason(), path: [String.t() | non_neg_integer()]}

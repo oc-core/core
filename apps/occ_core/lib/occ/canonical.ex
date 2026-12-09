@@ -73,8 +73,8 @@ defmodule OCC.Canonical do
   Parses `json` and returns the value only if `json` is already in canonical form.
 
   Use it to accept a record whose digest is its identity (an inception record): any other
-  spelling of the same data (whitespace, member order, escapes, duplicate keys, `-0`) is
-  refused with reason `:not_canonical`. Data outside the subset is refused with the reason
+  spelling of the same data (whitespace, member order, escapes, `-0`) is refused with reason
+  `:not_canonical`, and a duplicate member name with `:duplicate_member`. Data outside the subset is refused with the reason
   `encode/1` gives: `1.0` and `1e2`, for example, with `:non_integer_number`.
   """
   @spec decode(binary()) :: {:ok, value()} | {:error, Error.t()}
@@ -85,6 +85,22 @@ defmodule OCC.Canonical do
         do: {:ok, value},
         else: {:error, %Error{reason: :not_canonical, path: []}}
     end
+  end
+
+  @doc """
+  Parses JSON text in any spelling into a value that has a canonical form.
+
+  Use it for a document whose digest is computed after parsing, such as a policy in a community
+  archive. A duplicate member name is refused with reason `:duplicate_member` (RFC 8785 takes
+  I-JSON, RFC 7493, as input, which forbids them; parsers disagree on which value to keep).
+  Data outside the subset is refused with the reason `encode/1` gives.
+  """
+  @spec parse(binary()) :: {:ok, value()} | {:error, Error.t()}
+  def parse(json) when is_binary(json) do
+    with {:ok, ordered} <- parse_ordered(json),
+         {:ok, value} <- unorder(ordered),
+         {:ok, _canonical} <- encode(value),
+         do: {:ok, value}
   end
 
   @doc "Returns the SHA-256 digest (32 bytes) of the canonical form of `value`."
@@ -102,12 +118,32 @@ defmodule OCC.Canonical do
     with {:ok, digest} <- digest(value), do: {:ok, Base.encode16(digest, case: :lower)}
   end
 
-  defp parse(json) do
-    case Jason.decode(json) do
+  defp parse_ordered(json) do
+    case Jason.decode(json, objects: :ordered_objects) do
       {:ok, value} -> {:ok, value}
       {:error, _} -> {:error, %Error{reason: :invalid_json, path: []}}
     end
   end
+
+  # Turns Jason's ordered objects into maps, refusing a member name that occurs twice.
+  defp unorder(value) do
+    {:ok, do_unorder(value, [])}
+  catch
+    {:canonical_error, reason, path} -> {:error, %Error{reason: reason, path: Enum.reverse(path)}}
+  end
+
+  defp do_unorder(%Jason.OrderedObject{values: members}, path) do
+    Enum.reduce(members, %{}, fn {key, value}, acc ->
+      if Map.has_key?(acc, key), do: fail(:duplicate_member, path)
+      Map.put(acc, key, do_unorder(value, [key | path]))
+    end)
+  end
+
+  defp do_unorder(list, path) when is_list(list) do
+    list |> Enum.with_index() |> Enum.map(fn {item, i} -> do_unorder(item, [i | path]) end)
+  end
+
+  defp do_unorder(other, _path), do: other
 
   defp do_encode(nil, _path), do: "null"
   defp do_encode(true, _path), do: "true"

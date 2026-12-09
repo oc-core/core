@@ -85,6 +85,9 @@ An inception record, whose digest is an identifier, is accepted only if its text
 canonical. Any other spelling of the same data (whitespace, member order, another escape, a
 duplicate member, `-0`) is refused, so that an accepted record has exactly one identifier.
 Other documents, such as a policy in a community archive, are parsed and then canonicalised.
+Wherever a document is parsed for a digest, a member name that occurs twice in one object is
+refused: RFC 8785 takes I-JSON ([RFC 7493](https://www.rfc-editor.org/rfc/rfc7493)) as input,
+which forbids it, and parsers disagree on which of the two values to keep.
 
 ### The inception record
 

@@ -145,6 +145,27 @@ defmodule OCC.CanonicalTest do
     end
   end
 
+  describe "parse/1" do
+    test "accepts any spelling of data in the subset" do
+      assert Canonical.parse(~s({ "b" : [1, 2],\n "a" : "\\u0041" })) ==
+               {:ok, %{"a" => "A", "b" => [1, 2]}}
+    end
+
+    test "refuses a duplicate member name, at any depth, whichever value comes first" do
+      for json <- [~S({"a":1,"a":2}), ~S({"a":2,"a":1}), ~S({"x":[{"a":1,"b":0,"a":1}]})] do
+        assert {:error, %Error{reason: :duplicate_member}} = Canonical.parse(json)
+        assert {:error, %Error{reason: :duplicate_member}} = Canonical.decode(json)
+      end
+
+      assert {:error, %Error{path: ["x", 0]}} = Canonical.parse(~S({"x":[{"a":1,"a":1}]}))
+    end
+
+    test "refuses data outside the subset and text that is not JSON" do
+      assert {:error, %Error{reason: :non_integer_number}} = Canonical.parse("[1, 2.0]")
+      assert {:error, %Error{reason: :invalid_json}} = Canonical.parse("[1,")
+    end
+  end
+
   describe "decode/1" do
     test "refuses every non-canonical spelling" do
       for json <- [
@@ -159,7 +180,9 @@ defmodule OCC.CanonicalTest do
             "1\n"
           ] do
         assert {:error, %Error{reason: reason}} = Canonical.decode(json)
-        assert reason in [:not_canonical, :invalid_json], "accepted #{inspect(json)}"
+
+        assert reason in [:not_canonical, :invalid_json, :duplicate_member],
+               "accepted #{inspect(json)}"
       end
     end
 
