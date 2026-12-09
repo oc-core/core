@@ -63,7 +63,9 @@ OCC uses a subset of the JSON Canonicalization Scheme,
 - strings are escaped as RFC 8785 §3.2.2.2 requires: `"` and `\` are escaped, the five control
   characters with a short form use it (`\b`, `\t`, `\n`, `\f`, `\r`), the other characters
   below U+0020 are written `\u00xx` with lowercase hexadecimal digits, and every other
-  character is written as it is;
+  character is written as it is. Unicode noncharacters (such as U+FFFF) are accepted and
+  written as they are, as other RFC 8785 implementations do; surrogates cannot occur in valid
+  text and are refused;
 - no whitespace between tokens;
 - **numbers are integers from -(2^53 - 1) to 2^53 - 1 only.** A number with a fraction or an
   exponent is refused, even when its value is whole (`56.0`), and so is an integer outside that
@@ -115,7 +117,9 @@ they encode a point of the curve. A key that does not can never produce a valid 
 the check belongs to signature verification, which a later decision specifies; a record that
 is valid now stays valid.
 
-`created_at` records what the creator stated; it is not a proof of time. The policy digest is
+`created_at` records what the creator stated; it is not a proof of time. It is a real date
+and time of the proleptic Gregorian calendar between the years 0000 and 9999; a leap second
+(`:60`) is not accepted. The policy digest is
 the policy at creation: amending the policy later does not change the identifier.
 
 ### The identifier
@@ -132,8 +136,8 @@ character whose four unused bits are not zero are refused, so two different stri
 the same community.
 
 To check an identifier, take the record, refuse it unless it is canonical and valid, compute
-the identifier and compare. No identifier is derived from a record that is not valid. The record's `type` must match the prefix: a node record never
-verifies a community identifier.
+the identifier and compare. No identifier is derived from a record that is not valid. The
+record's `type` must match the prefix: a node record never verifies a community identifier.
 
 ### Node identifiers
 
