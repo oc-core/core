@@ -57,7 +57,12 @@ defmodule OCC.CanonicalSpecExamplesTest do
   ]
 
   defp digest_of(path), do: path |> read() |> Canonical.hex_digest() |> elem(1)
-  defp read(path), do: Path.join(@examples, path) |> File.read!() |> Jason.decode!()
+  defp read(path), do: Path.join(@examples, path) |> File.read!() |> parse!()
+
+  defp parse!(json) do
+    {:ok, value} = Canonical.parse(json)
+    value
+  end
 
   test "every top-level example has an independent digest" do
     files = @examples |> File.ls!() |> Enum.filter(&String.ends_with?(&1, ".json"))
@@ -89,7 +94,7 @@ defmodule OCC.CanonicalSpecExamplesTest do
         Path.join(@examples, "community-archive/structure/governance-log.jsonl")
         |> File.read!()
         |> String.split("\n", trim: true)
-        |> Enum.map(&Jason.decode!/1)
+        |> Enum.map(&parse!/1)
 
       %{entries: entries}
     end

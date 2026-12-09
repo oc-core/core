@@ -161,7 +161,12 @@ defmodule OCC.Identifier.Inception do
     with {:ok, map} <- Canonical.decode(json), do: from_map(map)
   end
 
-  @doc "Reads and validates a record from its JSON form (a map with string keys)."
+  @doc """
+  Reads and validates a record from its JSON form (a map with string keys).
+
+  This does not check how the record was spelled. A record received as text goes through
+  `decode/1`, which accepts canonical text only.
+  """
   @spec from_map(term()) :: {:ok, t()} | {:error, error()}
   def from_map(%{"type" => type} = map) when is_map_key(@kinds, type) do
     kind = Map.fetch!(@kinds, type)
@@ -206,20 +211,18 @@ defmodule OCC.Identifier.Inception do
 
   defp read_time(_other), do: {:error, {:invalid, "created_at"}}
 
-  defp read_list(list, field, read) when is_list(list) do
-    Enum.reduce_while(list, {:ok, []}, fn item, {:ok, acc} ->
-      case read.(item) do
-        {:ok, value} -> {:cont, {:ok, [value | acc]}}
-        :error -> {:halt, {:error, {:invalid, field}}}
-      end
-    end)
-    |> case do
-      {:ok, values} -> {:ok, Enum.reverse(values)}
-      error -> error
+  # Walks the list by hand so that an improper list is refused rather than raising.
+  defp read_list(list, field, read, acc \\ [])
+  defp read_list([], _field, _read, acc), do: {:ok, Enum.reverse(acc)}
+
+  defp read_list([item | rest], field, read, acc) do
+    case read.(item) do
+      {:ok, value} -> read_list(rest, field, read, [value | acc])
+      :error -> {:error, {:invalid, field}}
     end
   end
 
-  defp read_list(_other, field, _read), do: {:error, {:invalid, field}}
+  defp read_list(_other, field, _read, _acc), do: {:error, {:invalid, field}}
 
   defp read_one(value, field, read) do
     case read.(value) do
@@ -284,9 +287,18 @@ defmodule OCC.Identifier.Inception do
          utc_offset: 0,
          std_offset: 0,
          microsecond: {0, 0},
-         year: year
-       }),
-       do: year in 0..9999
+         year: year,
+         month: month,
+         day: day,
+         hour: hour,
+         minute: minute,
+         second: second
+       })
+       when year in 0..9999 and is_integer(month) and is_integer(day) and is_integer(hour) and
+              is_integer(minute) and second in 0..59,
+       do:
+         Calendar.ISO.valid_date?(year, month, day) and
+           Calendar.ISO.valid_time?(hour, minute, second, {0, 0})
 
   defp utc_second?(_other), do: false
 

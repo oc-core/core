@@ -149,7 +149,8 @@ defmodule OCC.IdentifierTest do
   describe "parse/1 and valid?/2" do
     property "every digest gives an identifier that parses back to it" do
       check all(digest <- binary(length: 32), kind <- member_of([:community, :node])) do
-        id = Identifier.from_digest(kind, digest)
+        prefix = if kind == :community, do: "occ:c:", else: "occ:n:"
+        id = prefix <> Base.encode32(digest, case: :lower, padding: false)
         assert byte_size(id) == 58
         assert Identifier.parse(id) == {:ok, {kind, digest}}
         assert Identifier.valid?(id)
@@ -220,7 +221,9 @@ defmodule OCC.IdentifierTest do
             {%{record | governance_policy_digest: nil}, "governance_policy_digest"},
             {%{record | kind: :node}, "governance_policy_digest"},
             {%{record | kind: :space}, "type"},
-            {%{record | created_at: %{record.created_at | utc_offset: 3600}}, "created_at"}
+            {%{record | created_at: %{record.created_at | utc_offset: 3600}}, "created_at"},
+            {%{record | created_at: %{record.created_at | month: 2, day: 31}}, "created_at"},
+            {%{record | created_at: %{record.created_at | hour: 25}}, "created_at"}
           ] do
         assert Identifier.verify(id, bad) == {:error, {:invalid, field}}
         assert Inception.validate(bad) == {:error, {:invalid, field}}
@@ -254,7 +257,16 @@ defmodule OCC.IdentifierTest do
         {[created_at: "2026-12-09T10:00:00Z"], "created_at"},
         {[created_at: ~N[2026-12-09 10:00:00]], "created_at"},
         {[created_at: %{~U[2026-12-09 10:00:00Z] | utc_offset: 3600}], "created_at"},
-        {[created_at: %{~U[2026-12-09 10:00:00Z] | std_offset: 3600}], "created_at"}
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | std_offset: 3600}], "created_at"},
+        {[created_at: %{~U[2026-02-28 10:00:00Z] | day: 31}], "created_at"},
+        {[created_at: %{~U[2025-02-28 10:00:00Z] | day: 29}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | month: 13}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | day: 0}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | hour: 25}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | minute: -5}], "created_at"},
+        {[created_at: %{~U[2026-12-09 23:59:59Z] | second: 60}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | month: nil}], "created_at"},
+        {[created_at: %{~U[2026-12-09 10:00:00Z] | year: 2026.0}], "created_at"}
       ]
 
       for {change, field} <- cases do
@@ -296,7 +308,9 @@ defmodule OCC.IdentifierTest do
         {"next_key_digests", [Base.encode16(Key.digest(@public_2))]},
         {"governance_policy_digest", Base.encode16(@policy_digest)},
         {"nonce", String.duplicate("AB", 32)},
-        {"nonce", nil}
+        {"nonce", nil},
+        {"signing_keys", [Key.encode(@public_1) | "x"]},
+        {"next_key_digests", [Base.encode16(Key.digest(@public_2), case: :lower) | "x"]}
       ]
 
       for {field, value} <- cases do

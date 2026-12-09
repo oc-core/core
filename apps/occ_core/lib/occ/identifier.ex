@@ -76,9 +76,7 @@ defmodule OCC.Identifier do
     end
   end
 
-  @doc false
-  @spec from_digest(kind(), <<_::256>>) :: t()
-  def from_digest(kind, <<_::binary-size(32)>> = digest) do
+  defp from_digest(kind, <<_::binary-size(32)>> = digest) do
     prefix(kind) <> Base.encode32(digest, case: :lower, padding: false)
   end
 
