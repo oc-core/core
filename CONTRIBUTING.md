@@ -79,6 +79,8 @@ type(scope): subject
 3. Open a pull request with the template filled in: what changed, how it was checked, and the AI
    assistance declaration.
 4. A maintainer reviews. Address comments with new commits; the history is rebased on merge.
+   CodeRabbit, an automated reviewer configured in `.coderabbit.yaml`, also comments on pull
+   requests; its comments are advisory, and a maintainer decides what is changed and merged.
 5. `main` is protected: a pull request with passing CI and DCO checks is required, and a
    maintainer reviews every change before merging. Code from outside contributors is merged
    only once the contributor agreement is published and accepted. Merges are rebases, so
