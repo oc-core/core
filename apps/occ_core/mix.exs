@@ -44,7 +44,8 @@ defmodule OCC.MixProject do
       {:ecto_sql, "~> 3.13"},
       {:postgrex, ">= 0.0.0"},
       {:jason, "~> 1.2"},
-      {:oban, "~> 2.19"}
+      {:oban, "~> 2.19"},
+      {:stream_data, "~> 1.4", only: :test}
     ]
   end
 

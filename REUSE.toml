@@ -37,3 +37,14 @@ path = ["docs/specs/schemas/**", "docs/specs/examples/**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Open Communities Core contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+# RFC 8785 test vectors, vendored unchanged from cyberphone/json-canonicalization, testdata/
+# (commit 32a48195b9b20fe67b1795e39e4509f14d860b45).
+[[annotations]]
+path = [
+  "apps/occ_core/test/fixtures/rfc8785/input/*.json",
+  "apps/occ_core/test/fixtures/rfc8785/outhex/*.txt"
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2018 Anders Rundgren"
+SPDX-License-Identifier = "Apache-2.0"
