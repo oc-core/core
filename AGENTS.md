@@ -12,7 +12,7 @@ Where they and the generic guidelines further down disagree, these win.
   never depends on it.
 - **Explicit acting party.** Every domain function takes the account (or the account acting for
   an organisation) that acts, and checks the right inside the domain function, not in a plug or
-  controller (MADR 0012, proposed).
+  controller (MADR 0012).
 - **Rights come only from the community's governance policy** (governance policy §5.1). The node
   operator has no right in a community; mix tasks manage accounts and tokens, never communities.
 - **One scope per community.** Data that belongs to a community is read and written only through
