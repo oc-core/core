@@ -18,7 +18,11 @@ config :occ_core, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
   queues: [default: 10, federation: 10, portability: 5],
-  plugins: [{Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}]
+  plugins: [
+    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
+    # Jobs left `executing` by a crashed node are made available again after 30 minutes.
+    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}
+  ]
 
 # Configure Mix tasks and generators
 config :occ_core,
@@ -48,6 +52,10 @@ config :logger, :default_formatter,
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
+
+# Request parameters whose name contains one of these strings are logged as [FILTERED]:
+# passwords, API and invitation tokens, recovery and operational keys, and other secrets.
+config :phoenix, :filter_parameters, ["password", "token", "secret", "key"]
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
