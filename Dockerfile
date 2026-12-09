@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Open Communities Core contributors
 # SPDX-License-Identifier: CC0-1.0
 #
-# Multi-stage release build. Versions follow .tool-versions.
+# Multi-stage release build. Elixir and the Erlang minor version follow .tool-versions; the
+# Erlang patch release and the Debian date are the newest published hexpm/elixir image for them.
 #   docker build -t oc-core/core .
 #   docker run -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST=... -p 4000:4000 oc-core/core
+#   docker run ... oc-core/core /app/bin/migrate     (run the database migrations)
 
 ARG ELIXIR_VERSION=1.20.4
-ARG OTP_VERSION=29.0
-ARG DEBIAN_VERSION=bookworm-20251006-slim
+ARG OTP_VERSION=29.0.6
+ARG DEBIAN_VERSION=bookworm-20261027-slim
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
 
@@ -28,6 +30,7 @@ RUN mix deps.get --only $MIX_ENV && mix deps.compile
 
 COPY apps apps
 COPY config/runtime.exs config/
+COPY rel rel
 RUN mix compile && mix release occ_core
 
 FROM ${RUNNER_IMAGE}
