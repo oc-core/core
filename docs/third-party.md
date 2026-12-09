@@ -26,6 +26,7 @@ before it is added. Development-only tools are listed for completeness.
 | mix_audit (dev) | MIT | dependency audit | yes |
 | excoveralls (test) | MIT | coverage | yes |
 | stream_data (test) | Apache-2.0 | property-based tests | yes |
+| json-canonicalization test vectors (test data) | Apache-2.0 | RFC 8785 test vectors in `apps/occ_core/test/fixtures/rfc8785/`, unchanged | yes |
 | ex_doc (dev) | Apache-2.0 | documentation | yes |
 
 Candidates under evaluation:

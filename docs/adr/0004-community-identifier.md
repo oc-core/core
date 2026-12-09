@@ -38,7 +38,7 @@ central service? Nodes need an identifier too, and the same answer should serve 
   RFC 8785 canonical form.
 - Standard cryptography from the platform (`:crypto` in Erlang/OTP), and a format a second
   implementation can reproduce from this record alone.
-- Short and safe to use in URLs and file names.
+- Short, and usable in a URL path without escaping.
 
 ## Considered options
 
@@ -75,9 +75,16 @@ removes the one hard part of RFC 8785, the serialisation of doubles, and no OCC 
 fraction. The published examples of the specifications contain integers only, and their digests
 match a separate implementation (conformance groups, part d).
 
-A document received for digesting is accepted only if its text is already canonical. Any other
-spelling of the same data (whitespace, member order, another escape, a duplicate member, `-0`)
-is refused, so that an accepted document has exactly one digest.
+A document with a number outside the subset has no OCC digest: computing it fails, and the
+document is refused where its digest is needed. The specifications define their digests with
+the whole of RFC 8785 and their schemas allow such numbers (for example `2.0` for an integer, or
+any number in an extension); their next versions should require integers in this range, so
+that a document valid under a schema always has a digest.
+
+An inception record, whose digest is an identifier, is accepted only if its text is already
+canonical. Any other spelling of the same data (whitespace, member order, another escape, a
+duplicate member, `-0`) is refused, so that an accepted record has exactly one identifier.
+Other documents, such as a policy in a community archive, are parsed and then canonicalised.
 
 ### The inception record
 
@@ -98,6 +105,13 @@ digests. The digest of a key is the SHA-256 of its written form (`ed25519:…`),
 the algorithm. No other member is allowed, and each member has exactly one accepted spelling.
 A later format of the record gets a new `type` value; a record of an unknown type is refused.
 
+The order of `signing_keys` and of `next_key_digests` is significant: it is the order the
+creator gave, and the identifier covers it, so the same keys in another order make another
+record. A signing key is any 32 bytes in the written form; the record does not check that
+they encode a point of the curve. A key that does not can never produce a valid signature, so
+the check belongs to signature verification, which a later decision specifies; a record that
+is valid now stays valid.
+
 `created_at` records what the creator stated; it is not a proof of time. The policy digest is
 the policy at creation: amending the policy later does not change the identifier.
 
@@ -115,7 +129,7 @@ character whose four unused bits are not zero are refused, so two different stri
 the same community.
 
 To check an identifier, take the record, refuse it unless it is canonical and valid, compute
-the identifier and compare. The record's `type` must match the prefix: a node record never
+the identifier and compare. No identifier is derived from a record that is not valid. The record's `type` must match the prefix: a node record never
 verifies a community identifier.
 
 ### Node identifiers
