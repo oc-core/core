@@ -23,6 +23,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - ADR-0006: payments as an optional module.
 - ADR-0012: communities, membership and invitations, the first implementation slice
   (accepted; nothing implemented yet).
+- ADR-0004 (proposed): community and node identifiers. `occ:c:` and `occ:n:` identifiers are
+  the base32 SHA-256 of a canonical inception record that commits to the signing keys, a
+  threshold, the digests of the next keys and, for a community, the policy adopted at creation.
+- `OCC.Canonical`: canonical JSON, the subset of RFC 8785 that OCC uses (integers only), with
+  the RFC 8785 test vectors and property tests. The digests of the published specification
+  examples match a separate implementation.
+- `OCC.Identifier`, `OCC.Identifier.Inception` and `OCC.Identifier.Key`: build an inception
+  record, derive its identifier, verify an identifier against a record, and parse identifiers.
+  Nothing is stored or signed yet.
+- Test dependency: `stream_data` (Apache-2.0).
 - Interoperability test plan, draft 0.1: scenario tests with identifiers and acceptance
   criteria, and a conformance group for each specification.
 - Research: ActivityPub and portability, state of the field (desk research, nothing run).

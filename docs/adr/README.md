@@ -11,6 +11,7 @@ immutable once accepted; a change is a new ADR that supersedes it.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-technology-stack.md) | Technology stack and architectural boundaries | Accepted |
+| [0004](0004-community-identifier.md) | Community and node identifiers | Proposed |
 | [0006](0006-payments-module.md) | Payments as an optional module | Accepted |
 | [0008](0008-participant-profiles-and-grants.md) | Participant profiles and grants | Accepted |
 | [0009](0009-modules-and-templates.md) | Optional modules and community templates | Accepted |
@@ -18,7 +19,8 @@ immutable once accepted; a change is a new ADR that supersedes it.
 
 Numbers are not consecutive: a number is reserved when a decision is opened, and its record is
 published here when it is ready for discussion in a pull request or once it is accepted. Numbers
-0002 to 0005, 0007, 0010 and 0011 are reserved for decisions whose records are not published yet.
+0002, 0003, 0005, 0007, 0010 and 0011 are reserved for decisions whose records are not
+published yet.
 
 ## Lifecycle
 
