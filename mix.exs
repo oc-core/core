@@ -83,6 +83,7 @@ defmodule OCC.Umbrella.MixProject do
       lint: [
         "format --check-formatted",
         "credo --strict",
+        "sobelow --root apps/occ_core --exit",
         "sobelow --root apps/occ_core_web --exit",
         "deps.audit",
         "hex.audit"
