@@ -46,6 +46,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   contributing guide with DCO and AI policy, code of conduct, security policy, governance.
 - Continuous integration: format, Credo, compile with warnings as errors, tests, Sobelow,
   dependency audit, REUSE lint, DCO check.
+- Automated review: CodeRabbit comments on pull requests (`.coderabbit.yaml`), pointed at the
+  accepted ADRs and the specifications, with a security focus. Its comments are advisory, and
+  it is configured not to approve, push commits or merge.
 
 ### Changed
 

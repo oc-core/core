@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 Open Communities Core contributors
+# SPDX-License-Identifier: CC0-1.0
+#
+# CodeRabbit review settings. Its comments are advisory: a maintainer reviews every change and
+# decides. The settings below keep it from approving, requesting changes, pushing commits or
+# merging.
+# Schema: https://coderabbit.ai/integrations/schema.v2.json
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+language: en-GB
+tone_instructions: >-
+  Plain, specific English. Report problems only, each with file, line and reason. No praise, no
+  restating the diff, no jokes. Say when you are unsure.
+early_access: false
+
+reviews:
+  profile: chill
+
+  # Never approve or request changes; a maintainer decides.
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+    approve_on_skipped_review: false
+
+  # Short output: a file table, no summaries, diagrams, poems or fortunes.
+  high_level_summary: false
+  high_level_summary_in_walkthrough: false
+  changed_files_summary: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: true
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  poem: false
+  in_progress_fortune: false
+  review_status: true
+  commit_status: true
+  fail_commit_status: false
+  abort_on_close: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+
+  # Nothing that writes to the repository: no commits, fixes, generated tests or recipes.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    custom: []
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Conventional Commits, one line: `type(scope): subject`, imperative mood, lowercase, no
+        full stop, at most 72 characters. Types: feat, fix, refactor, test, docs, chore, build,
+        ci, perf, security.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: "off"
+    custom_checks:
+      - name: AI assistance declared
+        mode: warning
+        instructions: >-
+          Pass if the pull request description has the "AI assistance" section of the template
+          with exactly one option ticked (None, Minor or Substantial). Fail otherwise.
+
+  path_filters:
+    - "!apps/occ_core/test/fixtures/rfc8785/**" # vendored RFC 8785 test vectors, kept unchanged
+    - "!mix.lock" # resolved versions; advisories are checked by mix deps.audit and hex.audit
+    - "!**/_build/**"
+    - "!**/deps/**"
+    - "!**/erl_crash.dump"
+    - "!LICENSES/**"
+    - "!apps/occ_core_web/priv/static/**"
+
+  path_instructions:
+    - path: "apps/**"
+      instructions: |
+        Review for conformance with the accepted decisions in docs/adr/ and the specifications in
+        docs/specs/, and cite the ADR or the specification section for each finding. Accepted:
+        0001 technology stack and boundaries, 0006 payments module, 0008 participant profiles
+        and grants, 0009 modules and templates, 0012 communities, membership and invitations.
+        ADR 0004 (canonical JSON and community identifiers) counts once its status line says
+        Accepted; until then, treat it as a proposal. Ignore ADRs whose status is Proposed or
+        Draft. When the code and a specification disagree, say which one you think is wrong.
+
+        Security comes first:
+        - Cross-community isolation: data that belongs to a community is read and written only
+          through the module that scopes queries by community identifier. Flag any other Repo
+          call on those schemas, any query without the community scope, and any identifier taken
+          from input without that check.
+        - Not found is not found: a missing community, a private one and one the caller is not a
+          member of give the same status, body and headers, and no timing difference; so do all
+          the ways an invitation or a token can be unusable.
+        - Rights come only from the community's governance policy, checked inside the domain
+          function that takes the acting account, never only in a plug or controller.
+        - Tokens and keys: generated with :crypto.strong_rand_bytes/1, stored hashed or
+          encrypted, compared in constant time, never in logs, errors, URLs, inspect output,
+          telemetry metadata or job arguments.
+        - No secrets or personal data in logs, error messages or URLs.
+        - Private communities are invisible to federation code by construction.
+        - The governance log is append-only, written in the same transaction as the change it
+          records.
+        - Flag String.to_atom/1 on input, :erlang.binary_to_term/1 without :safe, unsupervised
+          processes and raw SQL built from input.
+    - path: "apps/**/test/**"
+      instructions: |
+        A test for a case in docs/test-plan.md carries its identifier, for example
+        @tag test_plan: "N01". Flag assertions that only check a happy path where the change adds
+        a refusal, and tests that use realistic personal data instead of synthetic data.
+    - path: "config/**"
+      instructions: |
+        Secrets come from the environment in config/runtime.exs only, never from a committed
+        file. Parameters that carry tokens, keys or recovery material are filtered from logs.
+    - path: "docs/adr/**"
+      instructions: |
+        MADR format, numbered NNNN-title.md, with a status line. An accepted ADR is changed only
+        by a new ADR that supersedes it; flag edits to the decision of an accepted ADR. Check
+        that it agrees with docs/specs/ and the other accepted ADRs, and name any conflict.
+    - path: "docs/specs/**"
+      instructions: |
+        Specifications are normative. Check that the prose, the JSON Schemas in schemas/ and the
+        examples in examples/ agree with each other, that every requirement can be tested, and
+        that docs/test-plan.md covers new requirements.
+    - path: ".github/workflows/**"
+      instructions: |
+        Least-privilege permissions, no secrets exposed to pull requests from forks, and no
+        untrusted input interpolated into run steps.
+
+  tools:
+    # No Elixir linters are offered; Credo, Sobelow and the audits run in CI.
+    languagetool:
+      enabled: false
+    gitleaks:
+      enabled: true
+    trufflehog:
+      enabled: true
+    osvScanner:
+      enabled: true
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    yamllint:
+      enabled: true
+    markdownlint:
+      enabled: true
+    hadolint:
+      enabled: true
+    shellcheck:
+      enabled: true
+    github-checks:
+      enabled: true
+
+chat:
+  auto_reply: false
+  art: false
+  allow_non_org_members: true
+
+knowledge_base:
+  opt_out: false
+  web_search:
+    enabled: true
+  code_guidelines:
+    enabled: true
+    # AGENTS.md is read by default; CONTRIBUTING.md holds the code conventions.
+    filePatterns:
+      - CONTRIBUTING.md
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
+  mcp:
+    usage: disabled
