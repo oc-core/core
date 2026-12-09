@@ -62,18 +62,15 @@ reviews:
       enabled: false
     custom: []
 
+  # Off: on this plan, pre-merge checks stop the review with an error. The commit and pull
+  # request rules are in CONTRIBUTING.md.
   pre_merge_checks:
     title:
-      mode: warning
-      requirements: >-
-        Conventional Commits, one line: `type(scope): subject`, imperative mood, lowercase, no
-        full stop, at most 72 characters. Types: feat, fix, refactor, test, docs, chore, build,
-        ci, perf, security.
+      mode: "off"
     description:
-      mode: warning
+      mode: "off"
     issue_assessment:
       mode: "off"
-    # No custom checks: they are not available on the free open-source plan.
     custom_checks: []
 
   path_filters:
