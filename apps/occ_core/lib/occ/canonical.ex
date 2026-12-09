@@ -27,7 +27,8 @@ defmodule OCC.Canonical do
   Anything else (atom keys, atoms other than the three literals, tuples, structs, invalid
   UTF-8) is refused with an `OCC.Canonical.Error` that names the reason and the path to the
   offending value. Errors never contain the value itself, nor a member name that is not valid
-  UTF-8; the path does contain the names of the members on the way to the value.
+  UTF-8; the path does contain the names of the members on the way to the value, but the error
+  message does not.
   """
 
   alias OCC.Canonical.Error

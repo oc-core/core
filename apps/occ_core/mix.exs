@@ -43,7 +43,8 @@ defmodule OCC.MixProject do
       {:phoenix_pubsub, "~> 2.1"},
       {:ecto_sql, "~> 3.13"},
       {:postgrex, ">= 0.0.0"},
-      {:jason, "~> 1.2"},
+      # 1.3 or later: OCC.Canonical.parse/1 needs `objects: :ordered_objects`.
+      {:jason, "~> 1.3"},
       {:oban, "~> 2.19"},
       {:stream_data, "~> 1.4", only: :test}
     ]
