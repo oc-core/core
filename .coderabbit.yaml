@@ -73,12 +73,8 @@ reviews:
       mode: warning
     issue_assessment:
       mode: "off"
-    custom_checks:
-      - name: AI assistance declared
-        mode: warning
-        instructions: >-
-          Pass if the pull request description has the "AI assistance" section of the template
-          with exactly one option ticked (None, Minor or Substantial). Fail otherwise.
+    # No custom checks: they are not available on the free open-source plan.
+    custom_checks: []
 
   path_filters:
     - "!apps/occ_core/test/fixtures/rfc8785/**" # vendored RFC 8785 test vectors, kept unchanged
