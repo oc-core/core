@@ -63,6 +63,20 @@ mix phx.server              # http://localhost:4000
 `mix lint` runs formatting, Credo, Sobelow and the dependency audit; `mix precommit` runs what CI
 runs.
 
+## Running the container
+
+```bash
+docker build -t occ-core .
+docker run --rm -e DATABASE_URL=ecto://... -e SECRET_KEY_BASE=... -e PHX_HOST=occ.example.org \
+  occ-core /app/bin/migrate                     # database migrations
+docker run -d -e DATABASE_URL=ecto://... -e SECRET_KEY_BASE=... -e PHX_HOST=occ.example.org \
+  -p 4000:4000 occ-core                          # the node, on port 4000
+```
+
+`SECRET_KEY_BASE` comes from `mix phx.gen.secret`. The node expects HTTPS in front of it: a request
+over plain HTTP is redirected to `https://PHX_HOST`, so run it behind a proxy that terminates TLS
+and sets `X-Forwarded-Proto`.
+
 ## Roadmap
 
 | Milestone | Content |

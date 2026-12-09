@@ -10,6 +10,11 @@ import Config
 # any compile-time configuration in here, as it won't be applied.
 # The block below contains prod specific runtime configuration.
 
+# A release starts the HTTP server only when PHX_SERVER is set; `bin/server` sets it.
+if System.get_env("PHX_SERVER") do
+  config :occ_core_web, OCCWeb.Endpoint, server: true
+end
+
 config :occ_core_web, OCCWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
@@ -43,7 +48,16 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
+  # The public host name of this node, used in generated URLs.
+  host =
+    System.get_env("PHX_HOST") ||
+      raise """
+      environment variable PHX_HOST is missing.
+      For example: occ.example.org
+      """
+
   config :occ_core_web, OCCWeb.Endpoint,
+    url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
@@ -51,15 +65,8 @@ if config_env() == :prod do
     ],
     secret_key_base: secret_key_base
 
-  # ## Using releases
-  #
-  # If you are doing OTP releases, you need to instruct Phoenix
-  # to start each relevant endpoint:
-  #
-  #     config :occ_core_web, OCCWeb.Endpoint, server: true
-  #
-  # Then you can assemble a release by calling `mix release`.
-  # See `mix help release` for more information.
+  # The release is started with `bin/server` and migrated with `bin/migrate`
+  # (rel/overlays/bin/). See `mix help release`.
 
   # ## SSL Support
   #
