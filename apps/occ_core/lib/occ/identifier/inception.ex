@@ -270,8 +270,10 @@ defmodule OCC.Identifier.Inception do
 
   # A next key must be a new key: committing to a current signing key would let whoever holds
   # it rotate to itself.
-  defp valid?(:next_keys_new, record),
-    do: not Enum.any?(record.signing_keys, &(Key.digest(&1) in record.next_key_digests))
+  defp valid?(:next_keys_new, record) do
+    next = MapSet.new(record.next_key_digests)
+    not Enum.any?(record.signing_keys, &MapSet.member?(next, Key.digest(&1)))
+  end
 
   defp valid?(:governance_policy_digest, record),
     do: policy_ok?(record.kind, record.governance_policy_digest)
