@@ -52,6 +52,25 @@ defmodule OCC.Identity.TokensTest do
     end
   end
 
+  defp set_last_authenticated_at(account, time) do
+    Repo.update_all(from(a in Account, where: a.id == ^account.id),
+      set: [last_authenticated_at: time]
+    )
+  end
+
+  describe "parties" do
+    test "only the operator creates accounts and issues tokens; anyone else is not found" do
+      account = account!()
+      {:ok, actor} = Identity.authenticate_account(account.id)
+
+      assert {:error, :not_found} = Identity.create_account(actor)
+      assert {:error, :not_found} = Identity.issue_token(actor, account.id)
+      assert {:error, :not_found} = Identity.list_tokens(:anyone, account.id)
+      assert {:error, :not_found} = Identity.revoke_token(nil, Ecto.UUID.generate())
+      assert Repo.aggregate(Token, :count) == 0
+    end
+  end
+
   describe "issuing" do
     test "a token is occ_ and 32 random bytes in base64url, and only its SHA-256 is stored" do
       account = account!()
@@ -131,12 +150,14 @@ defmodule OCC.Identity.TokensTest do
       end
     end
 
-    test "a token with one character changed is refused" do
+    test "a token with any one character changed is refused" do
       {token, _} = token!(account!())
-      <<head::binary-size(46), last>> = token
-      changed = head <> if(last == ?A, do: "B", else: "A")
 
-      assert {:error, :unauthorized} = Identity.authenticate(changed)
+      for i <- [4, 5, 20, 45, 46] do
+        <<head::binary-size(^i), c, tail::binary>> = token
+        changed = head <> <<if(c == ?A, do: ?B, else: ?A)>> <> tail
+        assert {:error, :unauthorized} = Identity.authenticate(changed)
+      end
     end
 
     test "authenticate_account/1 gives the actor, and refuses an unknown account like a token" do
@@ -193,10 +214,19 @@ defmodule OCC.Identity.TokensTest do
       assert Repo.get!(Account, account.id).last_authenticated_at == nil
     end
 
-    defp set_last_authenticated_at(account, time) do
-      Repo.update_all(from(a in Account, where: a.id == ^account.id),
-        set: [last_authenticated_at: time]
-      )
+    test "is replaced when exactly a minute old and kept when younger" do
+      account = account!()
+      {token, _} = token!(account)
+
+      at_60 = DateTime.add(DateTime.utc_now(:second), -60, :second)
+      set_last_authenticated_at(account, at_60)
+      {:ok, _} = Identity.authenticate(token)
+      assert DateTime.compare(Repo.get!(Account, account.id).last_authenticated_at, at_60) == :gt
+
+      at_59 = DateTime.add(DateTime.utc_now(:second), -59, :second)
+      set_last_authenticated_at(account, at_59)
+      {:ok, _} = Identity.authenticate(token)
+      assert Repo.get!(Account, account.id).last_authenticated_at == at_59
     end
   end
 
@@ -263,6 +293,54 @@ defmodule OCC.Identity.TokensTest do
       assert Enum.count([a, b], & &1.revoked_at) == 1
       assert a.digest == nil and b.digest == nil
       assert {:error, :not_found} = Identity.list_tokens(@operator, Ecto.UUID.generate())
+    end
+  end
+
+  describe "database rules" do
+    test "a digest that is not 32 bytes is refused by the database" do
+      account = account!()
+
+      assert_raise Postgrex.Error, ~r/digest_is_sha256/, fn ->
+        Repo.query!(
+          "INSERT INTO api_tokens (id, account_id, digest, inserted_at) " <>
+            "VALUES (gen_random_uuid(), $1, $2, now())",
+          [Ecto.UUID.dump!(account.id), <<1, 2, 3>>]
+        )
+      end
+    end
+
+    test "a token is looked up in an index that holds only tokens in force" do
+      digest = :crypto.hash(:sha256, "lookup")
+
+      {sql, params} =
+        Repo.to_sql(
+          :all,
+          from(t in Token, where: t.digest == ^digest and is_nil(t.revoked_at), select: t.id)
+        )
+
+      Repo.query!("SET LOCAL enable_seqscan = off")
+      %{rows: plan} = Repo.query!("EXPLAIN " <> sql, params)
+
+      assert Enum.join(List.flatten(plan), "\n") =~ "api_tokens_digest_in_force_index"
+    end
+
+    test "two tokens in force cannot have the same digest" do
+      account = account!()
+      digest = :crypto.hash(:sha256, "same")
+      Repo.insert!(%Token{account_id: account.id, digest: digest})
+
+      assert_raise Ecto.ConstraintError, fn ->
+        Repo.insert!(%Token{account_id: account.id, digest: digest})
+      end
+    end
+
+    test "deleting an account removes its tokens, which are then refused" do
+      account = account!()
+      {token, _} = token!(account)
+      Repo.delete!(account)
+
+      assert Repo.aggregate(Token, :count) == 0
+      assert {:error, :unauthorized} = Identity.authenticate(token)
     end
   end
 end

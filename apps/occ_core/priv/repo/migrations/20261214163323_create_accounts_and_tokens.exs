@@ -24,7 +24,13 @@ defmodule OCC.Repo.Migrations.CreateAccountsAndTokens do
       timestamps(type: :utc_datetime, updated_at: false)
     end
 
-    create unique_index(:api_tokens, [:digest])
+    # Only tokens in force are in the digest index, so looking up a revoked token finds nothing
+    # in the index, exactly as for an unknown one.
+    create unique_index(:api_tokens, [:digest],
+             where: "revoked_at IS NULL",
+             name: :api_tokens_digest_in_force_index
+           )
+
     create index(:api_tokens, [:account_id])
     create constraint(:api_tokens, :digest_is_sha256, check: "octet_length(digest) = 32")
 
@@ -42,7 +48,9 @@ defmodule OCC.Repo.Migrations.CreateAccountsAndTokens do
           references(:organisations, type: :binary_id, on_delete: :delete_all),
           primary_key: true
 
-      add :account_id, references(:accounts, type: :binary_id, on_delete: :delete_all),
+      # An account that is or designated an agent cannot be deleted: an organisation always
+      # keeps an agent, and the record of who designated it stays (MADR 0013, O2).
+      add :account_id, references(:accounts, type: :binary_id, on_delete: :restrict),
         primary_key: true
 
       add :designated_by_account_id,
