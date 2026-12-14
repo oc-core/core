@@ -46,7 +46,7 @@ defmodule OCC.Repo.Migrations.CreateAccountsAndTokens do
         primary_key: true
 
       add :designated_by_account_id,
-          references(:accounts, type: :binary_id, on_delete: :nilify_all)
+          references(:accounts, type: :binary_id, on_delete: :restrict)
 
       timestamps(type: :utc_datetime, updated_at: false)
     end

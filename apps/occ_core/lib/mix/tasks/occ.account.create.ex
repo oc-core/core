@@ -11,6 +11,10 @@ defmodule Mix.Tasks.Occ.Account.Create do
 
   An account has no name, e-mail address or password. Issue it a token with
   `mix occ.token.issue`.
+
+  In a release, where Mix is not available, run instead:
+
+      bin/occ_core eval 'OCC.Release.create_account()'
   """
 
   use Mix.Task

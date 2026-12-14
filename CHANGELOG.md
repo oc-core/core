@@ -40,7 +40,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with both identities) or `OCC.Identity.Operator`. The time of each account's last
   authenticated action is kept, to the minute.
 - Mix tasks for the node operator: `mix occ.account.create`, `mix occ.token.issue` (prints the
-  token once), `mix occ.token.list` and `mix occ.token.revoke`.
+  token once), `mix occ.token.list` and `mix occ.token.revoke`; in a release, where Mix is not
+  available, the same through `bin/occ_core eval` and `OCC.Release`.
 - ADR-0013 (proposed): accounts and API tokens, the token format and why the digest is plain
   SHA-256.
 - Test dependency: `stream_data` (Apache-2.0).
