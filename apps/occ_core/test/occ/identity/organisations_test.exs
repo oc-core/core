@@ -31,23 +31,38 @@ defmodule OCC.Identity.OrganisationsTest do
       assert agent.designated_by_account_id == person.account.id
     end
 
-    test "refuses an empty, too long or control-character name, and writes nothing" do
+    test "refuses an empty or too long name, or one with control or bidi characters" do
       person = person!()
 
-      for name <- [
-            "",
-            "   ",
-            String.duplicate("a", 201),
-            "line\nbreak",
-            "Example\u202Eesrever",
-            "a\u2066b",
-            nil
-          ] do
+      bidi_controls =
+        [0x061C, 0x200E, 0x200F] ++ Enum.to_list(0x202A..0x202E) ++ Enum.to_list(0x2066..0x2069)
+
+      names =
+        ["", "   ", String.duplicate("a", 201), "line\nbreak", nil] ++
+          Enum.map(bidi_controls, &("Example" <> <<&1::utf8>> <> "name"))
+
+      for name <- names do
         assert {:error, %Ecto.Changeset{}} = Identity.create_organisation(person, %{name: name})
       end
 
       assert Repo.aggregate(Organisation, :count) == 0
       assert Repo.aggregate(Agent, :count) == 0
+    end
+
+    test "refuses a name made only of invisible or blank characters" do
+      for cp <- [0x200B, 0xFEFF, 0x2060, 0x00AD, 0xE0041, 0x0301] do
+        assert {:error, %Ecto.Changeset{}} =
+                 Identity.create_organisation(person!(), %{name: <<cp::utf8>>})
+      end
+    end
+
+    test "is refused to an actor acting for an organisation and to the operator" do
+      person = person!()
+      {:ok, acting} = Identity.act_for(person, organisation!(person).id)
+
+      assert {:error, :not_found} = Identity.create_organisation(acting, %{name: "Another"})
+      assert {:error, :not_found} = Identity.create_organisation(%Operator{}, %{name: "Another"})
+      assert Repo.aggregate(Organisation, :count) == 1
     end
 
     test "accepts joiners and non-joiners, which some scripts need" do
@@ -188,6 +203,46 @@ defmodule OCC.Identity.OrganisationsTest do
 
       assert {:error, :not_found} = Identity.act_for(acting, other.id)
       assert {:error, :not_found} = Identity.remove_agent(acting, other_owner.account.id)
+    end
+  end
+
+  describe "database rules" do
+    test "an account that designated an agent cannot be deleted while the record stands" do
+      first = person!()
+      {:ok, acting} = Identity.act_for(first, organisation!(first).id)
+      second = person!()
+      {:ok, _} = Identity.designate_agent(acting, second.account.id)
+
+      assert_raise Ecto.ConstraintError, fn -> Repo.delete!(first.account) end
+    end
+
+    test "an account that is an agent cannot be deleted, so an organisation keeps one" do
+      person = person!()
+      organisation!(person)
+
+      assert_raise Ecto.ConstraintError, fn -> Repo.delete!(person.account) end
+      assert Repo.aggregate(Agent, :count) == 1
+    end
+
+    test "the account of the only agent left after a removal cannot be deleted" do
+      first = person!()
+      {:ok, acting} = Identity.act_for(first, organisation!(first).id)
+      second = person!()
+      {:ok, _} = Identity.designate_agent(acting, second.account.id)
+      :ok = Identity.remove_agent(acting, first.account.id)
+
+      assert_raise Ecto.ConstraintError, fn -> Repo.delete!(second.account) end
+      assert Repo.aggregate(Agent, :count) == 1
+    end
+
+    test "the database refuses a name over 200 characters without the changeset" do
+      assert_raise Postgrex.Error, ~r/name_length/, fn ->
+        Repo.query!(
+          "INSERT INTO organisations (id, name, inserted_at, updated_at) " <>
+            "VALUES (gen_random_uuid(), $1, now(), now())",
+          [String.duplicate("a", 201)]
+        )
+      end
     end
   end
 end

@@ -26,9 +26,9 @@ defmodule OCC.Identity do
   Something that does not exist and something the actor may not see get the same answer,
   `{:error, :not_found}`; every way a token can be unusable gets `{:error, :unauthorized}`.
 
-  A user or an organisation exists without an ActivityPub actor; a federated representation is
-  managed by `OCC.Federation` under explicit policy. This context knows nothing about
-  communities, and other contexts call its public functions and never touch its schemas.
+  Accounts and organisations have no federated actor: a member is never one (privacy modes
+  §5.1, P2). This context knows nothing about communities, and other contexts call its public
+  functions and never touch its schemas.
   """
 
   import Ecto.Query
@@ -43,12 +43,15 @@ defmodule OCC.Identity do
   ## Accounts
 
   @doc """
-  Creates an account. Only the operator creates accounts in this version.
+  Creates an account. Only the operator creates accounts in this version; any other party gets
+  `{:error, :not_found}`.
   """
-  @spec create_account(Operator.t()) :: {:ok, Account.t()}
+  @spec create_account(Operator.t() | Actor.t()) :: {:ok, Account.t()} | {:error, :not_found}
   def create_account(%Operator{}) do
     {:ok, Repo.insert!(%Account{})}
   end
+
+  def create_account(_actor), do: {:error, :not_found}
 
   ## Tokens
 
@@ -57,9 +60,9 @@ defmodule OCC.Identity do
 
   Returns the token, which is shown to the caller this once and cannot be read back, and the
   stored record. Only the operator issues tokens in this version. An account that does not
-  exist gives `{:error, :not_found}`.
+  exist, and any party other than the operator, gives `{:error, :not_found}`.
   """
-  @spec issue_token(Operator.t(), term()) ::
+  @spec issue_token(Operator.t() | Actor.t(), term()) ::
           {:ok, String.t(), Token.t()} | {:error, :not_found}
   def issue_token(%Operator{}, account_id) do
     with {:ok, id} <- cast_id(account_id),
@@ -72,6 +75,8 @@ defmodule OCC.Identity do
     end
   end
 
+  def issue_token(_actor, _account_id), do: {:error, :not_found}
+
   @doc """
   Lists an account's tokens, revoked ones included, oldest first. The records hold no secret.
 
@@ -81,13 +86,13 @@ defmodule OCC.Identity do
   @spec list_tokens(Operator.t() | Actor.t(), term()) :: {:ok, [Token.t()]} | {:error, :not_found}
   def list_tokens(actor, account_id) do
     with {:ok, id} <- cast_id(account_id),
-         :ok <- may_manage_tokens_of(actor, id),
-         true <- Repo.exists?(from a in Account, where: a.id == ^id) do
+         {:ok, tokens} <- tokens_visible_to(actor),
+         true <- Repo.exists?(from a in accounts_visible_to(actor), where: a.id == ^id) do
       {:ok,
        Repo.all(
-         from t in without_digest(),
-           where: t.account_id == ^id,
-           order_by: [t.inserted_at, t.id]
+         without_digest(
+           from t in tokens, where: t.account_id == ^id, order_by: [t.inserted_at, t.id]
+         )
        )}
     else
       _ -> {:error, :not_found}
@@ -104,17 +109,19 @@ defmodule OCC.Identity do
   """
   @spec revoke_token(Operator.t() | Actor.t(), term()) :: {:ok, Token.t()} | {:error, :not_found}
   def revoke_token(actor, token_id) do
+    # The actor's own scope is part of the one query, so another account's token and a token
+    # that does not exist are both simply not found.
     with {:ok, id} <- cast_id(token_id),
-         %Token{} = token <- Repo.get(without_digest(), id),
-         :ok <- may_manage_tokens_of(actor, token.account_id) do
-      now = now()
-
-      {_count, _} =
-        Repo.update_all(from(t in Token, where: t.id == ^id and is_nil(t.revoked_at)),
-          set: [revoked_at: now]
-        )
-
-      {:ok, Repo.get!(without_digest(), id)}
+         {:ok, tokens} <- tokens_visible_to(actor),
+         {1, _} <-
+           Repo.update_all(
+             from(t in tokens,
+               where: t.id == ^id,
+               update: [set: [revoked_at: coalesce(t.revoked_at, type(^now(), :utc_datetime))]]
+             ),
+             []
+           ) do
+      {:ok, Repo.one!(without_digest(from t in Token, where: t.id == ^id))}
     else
       _ -> {:error, :not_found}
     end
@@ -132,14 +139,23 @@ defmodule OCC.Identity do
     do: "#{id} issued #{issued} revoked #{revoked}"
 
   # Token records handed out never carry the digest; only `authenticate/1` reads it.
-  defp without_digest,
-    do: from(t in Token, select: struct(t, [:id, :account_id, :revoked_at, :inserted_at]))
+  defp without_digest(query),
+    do: from(t in query, select: struct(t, [:id, :account_id, :revoked_at, :inserted_at]))
 
-  defp may_manage_tokens_of(%Operator{}, _account_id), do: :ok
+  # The tokens an acting party may list and revoke: the operator all, an account acting for
+  # itself its own, anyone else none.
+  defp tokens_visible_to(%Operator{}), do: {:ok, from(t in Token)}
 
-  defp may_manage_tokens_of(%Actor{account: %Account{id: id}, organisation: nil}, id), do: :ok
+  defp tokens_visible_to(%Actor{account: %Account{id: id}, organisation: nil}),
+    do: {:ok, from(t in Token, where: t.account_id == ^id)}
 
-  defp may_manage_tokens_of(_actor, _account_id), do: :error
+  defp tokens_visible_to(_actor), do: :error
+
+  # The accounts whose tokens an acting party may list.
+  defp accounts_visible_to(%Operator{}), do: Account
+
+  defp accounts_visible_to(%Actor{account: %Account{id: id}}),
+    do: from(a in Account, where: a.id == ^id)
 
   ## Authentication
 
@@ -211,11 +227,11 @@ defmodule OCC.Identity do
   @doc """
   Creates an organisation. The acting account becomes its first agent, designated by itself.
 
-  The actor must act for itself, not for another organisation. Returns `{:error, changeset}`
-  for an invalid name.
+  The actor must act for itself: an actor acting for an organisation, and the operator, get
+  `{:error, :not_found}`. Returns `{:error, changeset}` for an invalid name.
   """
-  @spec create_organisation(Actor.t(), map()) ::
-          {:ok, Organisation.t()} | {:error, Ecto.Changeset.t()}
+  @spec create_organisation(Actor.t() | Operator.t(), map()) ::
+          {:ok, Organisation.t()} | {:error, Ecto.Changeset.t() | :not_found}
   def create_organisation(%Actor{account: %Account{id: account_id}, organisation: nil}, attrs) do
     Repo.transact(fn ->
       with {:ok, organisation} <-
@@ -230,6 +246,8 @@ defmodule OCC.Identity do
       end
     end)
   end
+
+  def create_organisation(_actor, _attrs), do: {:error, :not_found}
 
   @doc """
   Returns the actor acting for an organisation of which its account is an agent.

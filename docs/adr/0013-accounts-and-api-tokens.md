@@ -54,10 +54,10 @@ For the hash and the lookup:
 | # | Area | Decision |
 |---|---|---|
 | T1 | Format | `occ_` followed by 32 bytes from `:crypto.strong_rand_bytes/1` in unpadded base64url: 47 characters. The prefix carries no entropy; it lets people and secret scanners recognise a token |
-| T2 | Stored | Only `SHA-256(token)`, over the whole string including the prefix, in a unique column checked to be 32 bytes. The token is returned once, when it is issued, and cannot be read back. Records returned to callers never carry the digest, and `inspect/1` leaves it out |
+| T2 | Stored | Only `SHA-256(token)`, over the whole string including the prefix, in a column checked to be 32 bytes. A unique index holds the digests of tokens in force only, so a revoked token is no more in the index than an unknown one. The token is returned once, when it is issued, and cannot be read back. Records returned to callers never carry the digest, and `inspect/1` leaves it out |
 | T3 | Check | Whatever the caller presents is hashed, and one query looks for an unrevoked token with that digest. The digest found is compared again with `:crypto.hash_equals/2`. A token that is unknown, revoked, malformed or not a string takes this same path and gets `{:error, :unauthorized}` |
 | T4 | Revocation | A revoked token is kept, with the time it was revoked, so that an account's list of tokens shows it. Revoking twice keeps the first time. There is no expiry in this version: a token works until it is revoked |
-| T5 | Who | The operator issues tokens, and lists and revokes any account's tokens: `mix occ.token.issue`, `mix occ.token.list`, `mix occ.token.revoke`. An account may list and revoke its own tokens, not while acting for an organisation. A token that exists but is not the caller's gets the same answer as one that does not exist |
+| T5 | Who | The operator issues tokens, and lists and revokes any account's tokens: `mix occ.token.issue`, `mix occ.token.list`, `mix occ.token.revoke`, or the same functions of `OCC.Release` through `bin/occ_core eval` on a node run as a release. An account may list and revoke its own tokens, not while acting for an organisation. A token that exists but is not the caller's gets the same answer as one that does not exist |
 
 ### Acting parties
 
@@ -65,16 +65,16 @@ For the hash and the lookup:
 |---|---|---|
 | P1 | Account | An account holds no name, e-mail address or password in this version: a random UUID and the time of its last authenticated action. `mix occ.account.create` prints the identifier |
 | P2 | Actor | An authenticated account is an `OCC.Identity.Actor`, acting for itself or, as an agent, for one organisation. It comes from a token (`authenticate/1`), from an application compiled with OCC that signs the person in itself (`authenticate_account/1`), or from `act_for/2`. The actor records both identities of an agent's action |
-| P3 | Operator | The operator is a separate party, `OCC.Identity.Operator`, used by the mix tasks. It is not an account and cannot be authenticated with a token, so a community function can refuse it by its type |
-| P4 | Re-check | A function that acts for an organisation checks again, with the organisation row locked, that the account is still one of its agents. Holding an actor grants nothing by itself |
+| P3 | Operator | The operator is a separate party, `OCC.Identity.Operator`, used by the mix tasks. It is not an account and cannot be authenticated with a token, so a community function can refuse it by its type. A party that may not perform an action gets the same answer as for something that does not exist, `{:error, :not_found}`, never an exception that would carry the arguments into a crash report |
+| P4 | Re-check | A function that acts for an organisation checks again that the account is still one of its agents; one that changes the organisation does so with the organisation row locked. Holding an actor grants nothing by itself |
 | P5 | Last action | Written by `authenticate/1` and `authenticate_account/1` with a conditional update, at most once a minute per account. Recovery counts inactivity in days (governance policy §9.1), so a resolution of one minute is enough and a burst of requests does not write the same row each time |
 
 ### Organisations
 
 | # | Area | Decision |
 |---|---|---|
-| O1 | Creation | An account acting for itself creates an organisation and becomes its first agent. The name is 1 to 200 characters, counted as code points, with no control characters or bidirectional controls |
-| O2 | Agents | An agent designates and removes agents. Each designation records the account that made it, and the database refuses to delete an account while a designation names it, until deleting accounts is designed. An organisation always keeps one agent: removing the last one is refused, under a lock, so two removals at the same time cannot both succeed |
+| O1 | Creation | An account acting for itself creates an organisation and becomes its first agent. The name, with surrounding white space removed, is 1 to 200 characters, counted as code points, with at least one letter, digit, punctuation mark or symbol, no control characters and no invisible format characters (Unicode category Cf, which includes bidirectional controls) except the zero-width non-joiner and joiner that some scripts need |
+| O2 | Agents | An agent designates and removes agents. Each designation records the account that made it, and the database refuses to delete an account that is an agent or that a designation names, until deleting accounts is designed. An organisation always keeps one agent: removing the last one is refused, under a lock, so two removals at the same time cannot both succeed |
 | O3 | Answers | An organisation that does not exist and one the account is not an agent of give the same answer |
 
 ### Consequences
@@ -89,6 +89,11 @@ For the hash and the lookup:
 - Bad: a lost token cannot be recovered; the operator issues a new one.
 - Bad: no expiry; a leaked token works until it is revoked. Expiry, and tokens that an account
   issues for itself, are left for the slice that adds sign-in for people.
+- Bad: the operator can issue a token for any account and act as that account, which also
+  counts as the account's authenticated action for recovery. The account sees every token
+  issued for it in its list. Whether the governance policy should limit this, given that the
+  operator holds no right in a community (§5.1) and recovery must not involve the operator
+  (§9), is a question for the next version of the specification.
 - Bad: anyone who can write to the database can add a token. Such a person controls the node
   anyway; this design protects against reading, not writing.
 
