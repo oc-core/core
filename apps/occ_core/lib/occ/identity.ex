@@ -217,8 +217,14 @@ defmodule OCC.Identity do
         where: is_nil(a.last_authenticated_at) or a.last_authenticated_at <= ^since
 
     case Repo.update_all(query, set: [last_authenticated_at: now]) do
-      {1, _} -> %{account | last_authenticated_at: now}
-      {0, _} -> account
+      {1, _} ->
+        %{account | last_authenticated_at: now}
+
+      # Written less than a minute ago, possibly by a concurrent authentication since the
+      # account was read: return the stored time, not the one read.
+      {0, _} ->
+        stored = Repo.one!(from a in Account, where: a.id == ^id, select: a.last_authenticated_at)
+        %{account | last_authenticated_at: stored}
     end
   end
 

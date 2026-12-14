@@ -214,7 +214,10 @@ defmodule OCC.Identity.TokensTest do
       assert Repo.get!(Account, account.id).last_authenticated_at == nil
     end
 
-    test "is replaced when exactly a minute old and kept when younger" do
+    # Time only moves forward, so a value exactly a minute old is always due by the time the
+    # token is authenticated. The younger side is checked with a margin ("at most once a
+    # minute"), so that a second ticking over cannot make it flaky.
+    test "is replaced when exactly a minute old" do
       account = account!()
       {token, _} = token!(account)
 
@@ -222,11 +225,16 @@ defmodule OCC.Identity.TokensTest do
       set_last_authenticated_at(account, at_60)
       {:ok, _} = Identity.authenticate(token)
       assert DateTime.compare(Repo.get!(Account, account.id).last_authenticated_at, at_60) == :gt
+    end
 
-      at_59 = DateTime.add(DateTime.utc_now(:second), -59, :second)
-      set_last_authenticated_at(account, at_59)
-      {:ok, _} = Identity.authenticate(token)
-      assert Repo.get!(Account, account.id).last_authenticated_at == at_59
+    test "the returned actor carries the stored time when it was not rewritten" do
+      account = account!()
+      {token, _} = token!(account)
+      recent = DateTime.add(DateTime.utc_now(:second), -30, :second)
+      set_last_authenticated_at(account, recent)
+
+      {:ok, actor} = Identity.authenticate(token)
+      assert actor.account.last_authenticated_at == recent
     end
   end
 
