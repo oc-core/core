@@ -188,6 +188,30 @@ defmodule OCC.Identity.OrganisationsTest do
                MapSet.new([first.account.id, second.account.id])
     end
 
+    test "the check and the list are one query, so they see the same state", %{acting: acting} do
+      handler = "agents-#{System.unique_integer([:positive])}"
+      test = self()
+
+      :telemetry.attach(
+        handler,
+        [:occ, :repo, :query],
+        fn _event, _measures, meta, _config ->
+          if self() == test, do: send(test, {:query, meta.query})
+        end,
+        nil
+      )
+
+      try do
+        assert {:ok, [_]} = Identity.list_agents(acting)
+      after
+        :telemetry.detach(handler)
+      end
+
+      assert_received {:query, sql}
+      assert sql =~ ~r/\bexists\(/i
+      refute_received {:query, _}
+    end
+
     test "designating an agent twice is refused", %{acting: acting} do
       second = person!()
       assert {:ok, _} = Identity.designate_agent(acting, second.account.id)

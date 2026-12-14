@@ -275,18 +275,33 @@ defmodule OCC.Identity do
 
   @doc """
   Lists the agents of the organisation the actor acts for, oldest first.
+
+  Whether the account is still an agent is checked in the same query that reads the list, so
+  both see the same state: an account removed meanwhile never sees the list as it is after its
+  removal. An organisation always has an agent, so an empty result means the account is not
+  one of them, and gives `{:error, :not_found}`.
   """
   @spec list_agents(Actor.t()) :: {:ok, [Agent.t()]} | {:error, :not_found}
-  def list_agents(actor) do
-    with {:ok, organisation} <- current_organisation(actor, lock: false) do
-      {:ok,
-       Repo.all(
-         from g in Agent,
-           where: g.organisation_id == ^organisation.id,
-           order_by: [g.inserted_at, g.account_id]
-       )}
+  def list_agents(%Actor{
+        account: %Account{id: account_id},
+        organisation: %Organisation{id: organisation_id}
+      }) do
+    caller =
+      from me in Agent,
+        where: me.organisation_id == ^organisation_id and me.account_id == ^account_id
+
+    query =
+      from g in Agent,
+        where: g.organisation_id == ^organisation_id and exists(caller),
+        order_by: [g.inserted_at, g.account_id]
+
+    case Repo.all(query) do
+      [] -> {:error, :not_found}
+      agents -> {:ok, agents}
     end
   end
+
+  def list_agents(_actor), do: {:error, :not_found}
 
   @doc """
   Designates an account as an agent of the organisation the actor acts for. The new agent
