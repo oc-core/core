@@ -49,8 +49,28 @@ defmodule OCC.Identity.OrganisationsTest do
       assert Repo.aggregate(Agent, :count) == 0
     end
 
+    test "refuses a name that is not valid UTF-8 with a changeset" do
+      for name <- [<<"Example", 0xFF>>, <<0xC3>>, <<"A", 0xED, 0xA0, 0x80>>] do
+        assert {:error, %Ecto.Changeset{} = changeset} =
+                 Identity.create_organisation(person!(), %{name: name})
+
+        assert %{name: ["must be valid UTF-8"]} = errors_on(changeset)
+      end
+
+      assert Repo.aggregate(Organisation, :count) == 0
+    end
+
+    test "refuses line separators and unassigned code points inside a name" do
+      for name <- ["Example\u2028Name", "Example\u2029Name", "Example" <> <<0x0378::utf8>>] do
+        assert {:error, %Ecto.Changeset{}} =
+                 Identity.create_organisation(person!(), %{name: name})
+      end
+    end
+
     test "refuses a name made only of invisible or blank characters" do
-      for cp <- [0x200B, 0xFEFF, 0x2060, 0x00AD, 0xE0041, 0x0301] do
+      for cp <-
+            [0x200B, 0xFEFF, 0x2060, 0x00AD, 0xE0041, 0x0301] ++
+              [0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800] do
         assert {:error, %Ecto.Changeset{}} =
                  Identity.create_organisation(person!(), %{name: <<cp::utf8>>})
       end
