@@ -90,8 +90,10 @@ For the hash and the lookup:
 - Bad: no expiry; a leaked token works until it is revoked. Expiry, and tokens that an account
   issues for itself, are left for the slice that adds sign-in for people.
 - Bad: the operator can issue a token for any account and act as that account, which also
-  counts as the account's authenticated action for recovery. The account sees every token
-  issued for it in its list. Whether the governance policy should limit this, given that the
+  counts as the account's authenticated action for recovery. If that account is an agent, the
+  operator can also designate another agent and remove the existing ones, and revoking the
+  token does not undo those changes. The account sees every token issued for it in its list.
+  Whether the governance policy should limit this, given that the
   operator holds no right in a community (§5.1) and recovery must not involve the operator
   (§9), is a question for the next version of the specification.
 - Bad: anyone who can write to the database can add a token. Such a person controls the node
