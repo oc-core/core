@@ -32,6 +32,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `OCC.Identifier`, `OCC.Identifier.Inception` and `OCC.Identifier.Key`: build an inception
   record, derive its identifier, verify an identifier against a record, and parse identifiers.
   Nothing is stored or signed yet.
+- `OCC.Identity`: accounts, API tokens, organisations and their agents (MADR 0012, I5 to I8).
+  An account has no name, e-mail address or password. A token is `occ_` and 32 random bytes,
+  stored only as its SHA-256 digest and shown once; an unknown, revoked or malformed token is
+  refused with the same answer by the same query. Every function takes the acting party:
+  `OCC.Identity.Actor` (an account, possibly acting for an organisation as its agent, recorded
+  with both identities) or `OCC.Identity.Operator`. The time of each account's last
+  authenticated action is kept, to the minute.
+- Mix tasks for the node operator: `mix occ.account.create`, `mix occ.token.issue` (prints the
+  token once), `mix occ.token.list` and `mix occ.token.revoke`.
+- ADR-0013 (proposed): accounts and API tokens, the token format and why the digest is plain
+  SHA-256.
 - Test dependency: `stream_data` (Apache-2.0).
 - Interoperability test plan, draft 0.1: scenario tests with identifiers and acceptance
   criteria, and a conformance group for each specification.
