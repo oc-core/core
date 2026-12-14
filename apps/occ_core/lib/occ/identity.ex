@@ -120,6 +120,17 @@ defmodule OCC.Identity do
     end
   end
 
+  @doc """
+  One line describing a token for the operator: its identifier, when it was issued and, if
+  revoked, when. It holds no secret.
+  """
+  @spec describe_token(Token.t()) :: String.t()
+  def describe_token(%Token{id: id, inserted_at: issued, revoked_at: nil}),
+    do: "#{id} issued #{issued}"
+
+  def describe_token(%Token{id: id, inserted_at: issued, revoked_at: revoked}),
+    do: "#{id} issued #{issued} revoked #{revoked}"
+
   # Token records handed out never carry the digest; only `authenticate/1` reads it.
   defp without_digest,
     do: from(t in Token, select: struct(t, [:id, :account_id, :revoked_at, :inserted_at]))

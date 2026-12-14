@@ -73,8 +73,8 @@ For the hash and the lookup:
 
 | # | Area | Decision |
 |---|---|---|
-| O1 | Creation | An account acting for itself creates an organisation and becomes its first agent. The name is 1 to 200 characters, counted as code points, with no control characters |
-| O2 | Agents | An agent designates and removes agents. Each designation records the account that made it. An organisation always keeps one agent: removing the last one is refused, under a lock, so two removals at the same time cannot both succeed |
+| O1 | Creation | An account acting for itself creates an organisation and becomes its first agent. The name is 1 to 200 characters, counted as code points, with no control characters or bidirectional controls |
+| O2 | Agents | An agent designates and removes agents. Each designation records the account that made it, and the database refuses to delete an account while a designation names it, until deleting accounts is designed. An organisation always keeps one agent: removing the last one is refused, under a lock, so two removals at the same time cannot both succeed |
 | O3 | Answers | An organisation that does not exist and one the account is not an agent of give the same answer |
 
 ### Consequences

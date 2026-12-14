@@ -12,6 +12,10 @@ defmodule Mix.Tasks.Occ.Token.Issue do
   The token is printed on standard output, alone on its line, and cannot be shown again: only
   its digest is stored. The token's identifier, for `mix occ.token.revoke`, is printed on
   standard error.
+
+  In a release, where Mix is not available, run instead:
+
+      bin/occ_core eval 'OCC.Release.issue_token("ACCOUNT_ID")'
   """
 
   use Mix.Task

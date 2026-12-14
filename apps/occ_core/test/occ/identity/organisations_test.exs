@@ -34,12 +34,24 @@ defmodule OCC.Identity.OrganisationsTest do
     test "refuses an empty, too long or control-character name, and writes nothing" do
       person = person!()
 
-      for name <- ["", "   ", String.duplicate("a", 201), "line\nbreak", nil] do
+      for name <- [
+            "",
+            "   ",
+            String.duplicate("a", 201),
+            "line\nbreak",
+            "Example\u202Eesrever",
+            "a\u2066b",
+            nil
+          ] do
         assert {:error, %Ecto.Changeset{}} = Identity.create_organisation(person, %{name: name})
       end
 
       assert Repo.aggregate(Organisation, :count) == 0
       assert Repo.aggregate(Agent, :count) == 0
+    end
+
+    test "accepts joiners and non-joiners, which some scripts need" do
+      assert {:ok, _} = Identity.create_organisation(person!(), %{name: "می\u200Cخواهم"})
     end
 
     test "accepts 200 characters and counts code points, not bytes" do

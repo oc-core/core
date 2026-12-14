@@ -6,8 +6,10 @@ defmodule OCC.Identity.Organisation do
   An organisation that exists on the node and acts through the accounts it designates, its
   agents (`OCC.Identity.Agent`). An organisation is not verified (MADR 0012, I6).
 
-  Its name is between 1 and 200 characters, without control characters, and is stored with
-  surrounding white space removed. Use the functions of `OCC.Identity`.
+  Its name is between 1 and 200 characters, without control characters or bidirectional
+  controls (which can make a name display as another), and is stored with surrounding white
+  space removed. Joiners and non-joiners are allowed: some scripts need them. Use the functions
+  of `OCC.Identity`.
   """
 
   use Ecto.Schema
@@ -40,7 +42,11 @@ defmodule OCC.Identity.Organisation do
     |> update_change(:name, &String.trim/1)
     |> validate_required([:name])
     |> validate_length(:name, min: 1, max: 200, count: :codepoints)
-    |> validate_format(:name, ~r/\A[^\p{Cc}]*\z/u, message: "must not contain control characters")
+    |> validate_format(
+      :name,
+      ~r/\A[^\p{Cc}\x{061C}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]*\z/u,
+      message: "must not contain control characters or bidirectional controls"
+    )
     |> check_constraint(:name, name: :name_length)
   end
 end
